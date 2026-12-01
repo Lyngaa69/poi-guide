@@ -1,0 +1,40 @@
+{
+  "voice": "gemini:gemini-3.8-flash-tts:Gacrux",
+  "stops": [
+    "08b69954",
+    "6955fefb",
+    "3f446430",
+    "0dab9e33",
+    "c770b78a",
+    "3a80331b",
+    "122e16ef",
+    "cc119938",
+    "90349bf6",
+    "852cd561"
+  ],
+  "spoken": [
+    "cb04fe65",
+    "30aee69a",
+    "c1585d89",
+    "ff6d50a1",
+    "d9024d37",
+    "eae6f2da",
+    "af46fd06",
+    "95bd5351",
+    "2f3092fe",
+    "0beebe94"
+  ],
+  "engines": [
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux"
+  ],
+  "failed": []
+}

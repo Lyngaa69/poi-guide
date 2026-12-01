@@ -1,10 +1,10 @@
 {
  "v": 3,
  "key": "eb61401f",
- "ok": 1,
- "bad": 1,
+ "ok": 2,
+ "bad": 2,
  "since": "2026-11-25",
- "last": "SplitError: no pause where stop 1 should end is followed by the pause after the next name",
+ "last": "SplitError: the listening step (gemini-flash-latest) was refused: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently exper",
  "tags": 6,
  "listen_model": "gemini-3.6-flash"
 }

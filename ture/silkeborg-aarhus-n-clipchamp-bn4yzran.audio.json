@@ -1,5 +1,5 @@
 {
-  "voice": "manual",
+  "voice": "gemini:gemini-3.8-flash-tts:Gacrux",
   "stops": [
     "3f9365ab",
     "08e2f2d5",
