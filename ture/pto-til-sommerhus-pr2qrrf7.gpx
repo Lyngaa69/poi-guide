@@ -21,16 +21,16 @@
   
   
   
-<wpt lat="56.370446" lon="10.354691"><name>Auningvej 25</name><desc>Auningvej 25, 8544 Mørke, Denmark</desc></wpt>
-<wpt lat="56.369740" lon="10.347882"><name>8544 Hvilsager</name><desc>Kirkebakken 16, 8544 Hvilsager, Denmark</desc></wpt>
-<wpt lat="56.439876" lon="10.179248"><name>Ebeltoftvej 3A</name><desc>EDC Det Runde Hus, Ebeltoftvej 3A, 8960 Assentoft, Denmark</desc></wpt>
-<wpt lat="56.456822" lon="10.039450"><name>8900 Randers</name><desc>Tørvebryggen 4, 8900 Randers, Denmark</desc></wpt>
-<wpt lat="56.469326" lon="10.046105"><name>8900 Randers</name><desc>Østervangsvej 17, 8900 Randers, Denmark</desc></wpt>
-<wpt lat="56.645915" lon="10.161642"><name>8970 Randers</name><desc>Kastbjerg/Landevejen (Randers Kom), 8970 Randers, Denmark</desc></wpt>
-<wpt lat="56.714010" lon="10.117494"><name>9560 Hadsund</name><desc>Broparken 31, 9560 Hadsund, Denmark</desc></wpt>
-<wpt lat="56.752330" lon="10.281071"><name>9560 Als</name><desc>Vestvejen 7, 9560 Als, Denmark</desc></wpt>
-<wpt lat="56.713362" lon="10.314012"><name>9560 Hadsund</name><desc>Sommerland 1, 9560 Hadsund, Denmark</desc></wpt>
-<wpt lat="56.705517" lon="10.328379"><name>Hillbilly Grill</name><desc>Hillbilly Grill, Als Oddevej 98, 9560 Hadsund, Denmark</desc></wpt>
+<wpt lat="56.370446" lon="10.354691"><name>Auningvej 25</name><desc>Vores hjem</desc><extensions><radius xmlns="https://wayside.app/ns/1">50</radius></extensions></wpt>
+<wpt lat="56.369740" lon="10.347882"><name>Hvilsager Kirke</name><desc>På højre hånd passerer vi Hvilsager Kirke</desc><extensions><radius xmlns="https://wayside.app/ns/1">50</radius></extensions></wpt>
+<wpt lat="56.439876" lon="10.179248"><name>Grillen</name><desc>Så kører vi forbi Ebel-å grill</desc><extensions><radius xmlns="https://wayside.app/ns/1">50</radius></extensions></wpt>
+<wpt lat="56.456822" lon="10.039450"><name>Hesten</name><desc>Nu kører vi over Randers Bro, og har Hesten lige ud &lt;giggle&gt;</desc><extensions><radius xmlns="https://wayside.app/ns/1">100</radius></extensions></wpt>
+<wpt lat="56.469326" lon="10.046105"><name>Har du slået dig</name><desc>Hvis det er tilfældet så er vi heldigvis tæt på Randers Sygehus</desc><extensions><radius xmlns="https://wayside.app/ns/1">100</radius></extensions></wpt>
+<wpt lat="56.645915" lon="10.161642"><name>Benzin</name><desc>Hvis du trænger til at fylde benzin på kareten, så er det ved at være nu</desc><extensions><radius xmlns="https://wayside.app/ns/1">200</radius></extensions></wpt>
+<wpt lat="56.714010" lon="10.117494"><name>Endnu en bro</name><desc>Vi kører nemlig over Hadsund Bro og dermed over Mariager Fjord</desc></wpt>
+<wpt lat="56.752330" lon="10.281071"><name>Storskrald</name><desc>Har du noget der skal smides væk, stort som småt, så har du nu chancen på Als Genbrugs station</desc><extensions><radius xmlns="https://wayside.app/ns/1">100</radius></extensions></wpt>
+<wpt lat="56.713362" lon="10.314012"><name>Tæt ved Sommerhuset</name><desc>Så er vi ikke lang fra Villa afslapning &lt;giggle&gt;</desc><extensions><radius xmlns="https://wayside.app/ns/1">100</radius></extensions></wpt>
+<wpt lat="56.705517" lon="10.328379"><name>Hillbilly Grill</name><desc>Den berømte og berygtede Hillbilly Grill. &lt;argh&gt; Smager dejligt</desc><extensions><radius xmlns="https://wayside.app/ns/1">50</radius></extensions></wpt>
 <trk>
   <name>Hvilsager til Als Odde</name>
   <number>1</number>
