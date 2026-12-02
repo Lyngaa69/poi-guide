@@ -652,6 +652,14 @@ def head_len(raw):                                                # the length o
 LISTEN = os.environ.get('AUDIO_LISTEN', '1') != '0'
 LISTEN_MODELS = [m.strip() for m in os.environ.get('AUDIO_LISTEN_MODELS', 'gemini-3.6-flash,gemini-3.5-flash,gemini-flash-latest').split(',') if m.strip()]
 
+_listen_gave_up = [False]
+
+def listen_waits():                      # seconds to wait between rounds when the listening models are busy (a 503 usually passes within a minute or two)
+    try:
+        return [float(x) for x in os.environ.get('AUDIO_LISTEN_WAITS', '10,30,60').split(',') if x.strip()]
+    except ValueError:
+        return [10.0, 30.0, 60.0]
+
 def first_words(raw, n=8):
     return ' '.join(re.sub(r'<[^>]*>', '', gemini_text(raw)).split()[:n])
 
@@ -672,13 +680,19 @@ def listen_call(model, prompt, mp3_bytes):
             resp = json.loads(r.read().decode('utf-8'))
     except urllib.error.HTTPError as e:
         detail = _redact(e.read().decode('utf-8', 'replace')[:200])
-        raise SplitError('the listening step (%s) was refused: HTTP %d %s' % (model, e.code, detail))
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-        raise SplitError('the listening step (%s) could not be reached: %s' % (model, _redact(str(e))[:100]))
+        err = SplitError('the listening step (%s) was refused: HTTP %d %s' % (model, e.code, detail))
+        err.transient = e.code in (429, 500, 502, 503, 504)              # busy or a hiccup: worth waiting and asking again. 404 (no such model) and 400 are not
+        raise err
+    except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+        err = SplitError('the listening step (%s) could not be reached: %s' % (model, _redact(str(e))[:100]))
+        err.transient = True                                               # also "The read operation timed out"
+        raise err
     try:
         text = ''.join(p.get('text', '') for p in resp['candidates'][0]['content']['parts'])
     except (KeyError, IndexError, TypeError):
-        raise SplitError('the listening step (%s) gave no answer' % model)
+        err = SplitError('the listening step (%s) gave no answer' % model)
+        err.transient = True
+        raise err
     return text
 
 def parse_starts(text, k, dur):
@@ -737,19 +751,36 @@ def listen_boundaries(samples, rate, raws, gaps, dur, state, chars=None, heads=N
     prompt = listen_prompt(raws)
     models = list(LISTEN_MODELS)
     if state.get('listen_model') in models: models.remove(state['listen_model']); models.insert(0, state['listen_model'])
-    last = None
-    for m in models:
-        try:
-            print('Listening: asking %s where the %d stops begin (%.0f s of audio).' % (m, len(raws), dur))
-            text = listen_call(m, prompt, mp3)
-        except SplitError as e:
-            last = e; print('Listening: %s' % e); continue
+    last = None; dead = set()
+    waits = [] if _listen_gave_up[0] else listen_waits()          # after a total failure, later groups in the same run only try once (the job would wait for ever)
+    for attempt in range(len(waits) + 1):
+        tried = False
+        for m in models:
+            if m in dead: continue
+            tried = True
+            try:
+                print('Listening: asking %s where the %d stops begin (%.0f s of audio).' % (m, len(raws), dur))
+                text = listen_call(m, prompt, mp3)
+            except SplitError as e:
+                last = e; print('Listening: %s' % e)
+                if not getattr(e, 'transient', False): dead.add(m)     # no such model, or a refused request: not asked again
+                continue
+            break
+        else:
+            text = None
+        if text is not None: break
+        if not tried: break                                            # every model was refused for good
+        if attempt < len(waits):
+            print('Listening: no model answered (busy or not reachable). Waiting %g s, then trying again (%d of %d).' % (waits[attempt], attempt + 1, len(waits)))
+            time.sleep(waits[attempt])
+    if text is not None:
         starts = parse_starts(text, len(raws), dur)
         active = max(0.5, dur - sum(b - a for a, b in gaps))
         picks = snap_to_pauses(starts, gaps, heads, active / float(sum(chars)) if chars else 0.06)
         state['listen_model'] = m
         print('Listening: the stops begin at %s s; the pauses before them are at %s s.' % (', '.join('%.1f' % x for x in starts), ', '.join('%.1f' % gaps[g][0] for g in picks)))
         return picks
+    _listen_gave_up[0] = True
     raise last or SplitError('no model could listen')
 
 
