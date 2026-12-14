@@ -50,6 +50,13 @@
    "beskrivelse": "52 km. Start: Silkeborg. Stop: Aarhus.",
    "radius": 300,
    "adaptiv": true
+  },
+  {
+   "navn": "PTO Til Sommerhus",
+   "fil": "pto-til-sommerhus-pr2qrrf7.gpx",
+   "beskrivelse": "74 km. Start: Hvilsager. Stop: Als Odde.",
+   "radius": 300,
+   "adaptiv": true
   }
  ]
 }
