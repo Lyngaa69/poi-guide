@@ -476,10 +476,10 @@ function buildCar(meta,ab,envMap){
       var TEMPOS = [0.5, 1, 2, 4, 10, 20, 50], spd = 0.5;
       for (i = 0; i < TEMPOS.length; i++) { if (TEMPOS[i] <= 20 && t1 / TEMPOS[i] >= 90) spd = TEMPOS[i]; }
       if (REC) spd = Math.max(.5, t1 / REC.seconds);             /* a video: the flight lasts the chosen number of seconds */
-      var intro = { on: true, t: 0, off: 0, began: false }, I3 = null, lastSpdTxt = '', ZSTART = 19.5, ZOUT = 3.8, zoutT = null;
+      var intro = { on: true, t: 0, off: 0, began: false }, I3 = null, lastSpdTxt = '', ZSTART = 19.5, ZOUT = REC ? 8 : 3.8, zoutT = null, tPlay = 0;
       function pitchFor(z) { var zt = Math.max(0, Math.min(1, (z - 15) / 6)); return VPITCH[vi] + 16 * zt * zt * (3 - 2 * zt); }
       var VIEWS = [0, 40, 90, 150], VPITCH = [62, 52, 48, 52], vi = 0, camOff = 0, camPitch = 62;
-      var exag = 3, playing = false, d = 0, bear = null, last = null, zoom = 12, ZMIN = 10, ZMAX = 21.5, ZSTEPS = [10, 12, 14, 16, 18, 20, 21.5], carHead = null, lastDone = 0;
+      var exag = 3, playing = false, d = 0, bear = null, last = null, zoom = REC ? 13 : 12, ZMIN = 10, ZMAX = 21.5, ZSTEPS = [10, 12, 14, 16, 18, 20, 21.5], carHead = null, lastDone = 0;
       function fixBar() { root.style.setProperty('--wsfly-bar', q('bar').offsetHeight + 'px'); }
       state.onResize = function () { fixBar(); fitRec(); }; window.addEventListener('resize', state.onResize); fixBar();
       /* the flight slows down gradually when you zoom in: your tempo at zoom 12 and further out, 1x at the closest zoom */
@@ -594,7 +594,7 @@ function buildCar(meta,ab,envMap){
         if (R.endAt) { var u = (now - R.endAt) / 1700; black = Math.max(black, Math.min(1, u)); if (u >= 1.05 && !R.stopping) { R.stopping = true; try { R.rec.stop(); } catch (e) { } } }
         if (black > 0) { rx.globalAlpha = black; rx.fillStyle = '#000'; rx.fillRect(0, 0, W, H); rx.globalAlpha = 1; }
         if (rt - R.lastP > .25) {
-          R.lastP = rt; var tot = INTRO.END + REC.seconds + 2.5, txt2 = 'Recording ' + Math.floor(rt / 60) + ':' + ('0' + Math.floor(rt % 60)).slice(-2) + ' of about ' + Math.floor(tot / 60) + ':' + ('0' + Math.round(tot % 60) % 60).slice(-2);
+          R.lastP = rt; var tot = INTRO.END + REC.seconds + 6.5, txt2 = 'Recording ' + Math.floor(rt / 60) + ':' + ('0' + Math.floor(rt % 60)).slice(-2) + ' of about ' + Math.floor(tot / 60) + ':' + ('0' + Math.round(tot % 60) % 60).slice(-2);
           var el = recBar.querySelector('#wsfly-rt'); if (el) el.textContent = txt2; if (REC.onProgress) REC.onProgress(rt, tot);
         }
       }
@@ -647,7 +647,7 @@ function buildCar(meta,ab,envMap){
           if (intro.t >= INTRO.END) endIntro();
         }
         var vNow = speedAt(VP, STEP, d);
-        if (playing) { d += dt * vNow * effSpd(); if (d >= total) { d = total; playing = false; playLabel(); AU.music(false); if (state.rec && !state.rec.endAt) state.rec.endAt = t; } }
+        if (playing) { tPlay += dt; d += dt * vNow * effSpd() * (REC ? .2 + .8 * ss(0, 9, tPlay) : 1); if (d >= total) { d = total; playing = false; playLabel(); AU.music(false); if (state.rec && !state.rec.endAt) state.rec.endAt = t; } }
         frame(dt, t); if (state.rec) composeRec(t); state.raf = requestAnimationFrame(tick);
       }
       q('pos').disabled = true;
