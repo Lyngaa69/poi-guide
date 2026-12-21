@@ -154,6 +154,7 @@
       active = null;
       if (opts.onClose) { try { opts.onClose(); } catch (e) { } }
     }
+    function recFail(text) { if (state.closed) return; try { if (REC && REC.onError) REC.onError(text); } catch (e) { } close(); }
     active = { close: close };
     q('close').addEventListener('click', close);
     state.onKey = function (e) { if (e.key === 'Escape') close(); };
@@ -161,13 +162,18 @@
 
     function fail(text) { q('msg').textContent = text; }
     var threeP = window.THREE ? Promise.resolve() : loadScript(BASE_URL + 'flyover-three.min.js');
+    var mapP = window.maplibregl ? Promise.resolve() : new Promise(function (ok, bad) {      /* Studio does not carry the map library: fetch it here (same version and check code as Wayside) */
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css'; l.integrity = 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK'; l.crossOrigin = 'anonymous'; document.head.appendChild(l);
+      var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js'; sc.integrity = 'sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp'; sc.crossOrigin = 'anonymous';
+      sc.onload = function () { ok(); }; sc.onerror = function () { bad(new Error('map library')); }; document.head.appendChild(sc);
+    });
     var AU = audioOpen(opts);
     state.audio = AU;
-    Promise.all([threeP, fetchJson(BASE_URL + 'flyover-bil.json'), fetchBuf(BASE_URL + 'flyover-bil.bin'), AU.load()]).then(function (r) {
+    Promise.all([threeP, mapP, fetchJson(BASE_URL + 'flyover-bil.json'), fetchBuf(BASE_URL + 'flyover-bil.bin'), AU.load()]).then(function (r) {
       if (state.closed) return;
       if (!window.maplibregl || !window.THREE) throw new Error('lib');
-      start(r[1], r[2], AU);
-    }).catch(function () { if (!state.closed) fail(T.libErr); });
+      start(r[2], r[3], AU);
+    }).catch(function (e) { if (state.closed) return; if (REC) recFail('Could not load what the flyover needs (' + (e && e.message || e) + '). Check the internet connection and try again.'); else fail(T.libErr); });
 
     function start(carMeta, carBuf, AU) {
       q('msg').textContent = T.loading;
@@ -533,7 +539,6 @@ function buildCar(meta,ab,envMap){
         FS.shake = a; FS.shakeF = f;
       }
       /* ---------- recording (Studio): the map and the intro scene are drawn into one picture, with the sound, and saved as a video ---------- */
-      function recFail(text) { if (state.closed) return; try { if (REC.onError) REC.onError(text); } catch (e) { } close(); }
       function startRec() {
         var rc, rx, stream, at = null, step = 'canvas';
         try {
