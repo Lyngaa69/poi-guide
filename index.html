@@ -602,7 +602,7 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     <p class="status" id="infoMsg" role="status"></p>
     <textarea id="infoBox" class="hidden" readonly rows="8" style="width:100%;font-size:13px;margin-top:6px;" aria-label="Information"></textarea>
 
-    <p class="hint" id="versionInfo" style="margin-top:22px;text-align:center;">Wayside v55 (20 Dec 2026)</p>
+    <p class="hint" id="versionInfo" style="margin-top:22px;text-align:center;">Wayside v56 (21 Dec 2026)</p>
     <p class="hint" id="carCredit" style="margin-top:6px;text-align:center;font-size:12px;">Flyover car model: &quot;2009 Mazda Miata MX-5 Roadster&quot; by <a href="https://sketchfab.com/Res1n" target="_blank" rel="noopener">Res1n</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: painted black, roof removed, simplified.</p>
 
   </div>
@@ -1752,17 +1752,26 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) { } }
     stopAudio();
   }
-  var flyLoading = false;
+  var flyLoading = false, flyAudioCtx = null;
+  function flyAudio() {            /* made inside the tap, so the phone allows sound (the flyover plays the engine start and music, never the guide) */
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!flyAudioCtx && AC) flyAudioCtx = new AC();
+      if (flyAudioCtx && flyAudioCtx.state === 'suspended') flyAudioCtx.resume();
+    } catch (e) { flyAudioCtx = null; }
+    return flyAudioCtx;
+  }
   function openFlyover() {
     if (flyLoading || (window.WaysideFlyover && window.WaysideFlyover.isOpen())) return;
     if (!(track && track.length > 1)) return;
+    var actx = flyAudio();
     if (running && !paused) pauseGuide(false);          // the guide is not heard during the flyover; it stays paused until you tap Resume
     silenceAll();
-    var go = function () { window.WaysideFlyover.open({ track: track, pois: pois, lang: LANG, onClose: silenceAll }); };
+    var go = function () { window.WaysideFlyover.open({ track: track, pois: pois, lang: LANG, audioCtx: actx || null, onClose: silenceAll }); };
     if (window.WaysideFlyover) { go(); return; }
     flyLoading = true; els.flyBtn.disabled = true;
     var s = document.createElement('script');
-    s.src = 'flyover.js?v=55'; s.async = true;
+    s.src = 'flyover.js?v=56'; s.async = true;
     s.onload = function () { flyLoading = false; els.flyBtn.disabled = false; go(); };
     s.onerror = function () { flyLoading = false; els.flyBtn.disabled = false; setStatus('The flyover could not be loaded. Check the connection and try again.'); };
     document.head.appendChild(s);

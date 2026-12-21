@@ -1,5 +1,5 @@
 /* Wayside flyover: a 3D flight along the route, with the car. Loaded on demand from index.html (button "Flyover").
-   No sound at all. Uses the route (track) and the stops that Wayside has already loaded.
+   Sound: the engine start (the user's own recording) in the intro, then looping music made for Wayside (own synthesis, no licence). The guide and the stop stories are never heard here. Uses the route (track) and the stops that Wayside has already loaded.
    Map: MapLibre GL (already loaded by Wayside). 3D: three.js, own copy in flyover-three.min.js. Car: flyover-bil.json + flyover-bil.bin. */
 (function () {
   'use strict';
@@ -9,10 +9,10 @@
   var TXT = {
     da: { close: 'Luk', play: 'Afspil', pause: 'Pause', again: 'Afspil igen', tempo: 'Tempo', camera: 'Kamera', terrain: 'Højder', loading: 'Henter flyover …',
           libErr: 'Flyoveren kunne ikke hentes. Tjek forbindelsen og prøv igen.', mapErr: 'Kortfejl: ', zin: 'Zoom ind', zout: 'Zoom ud', noGl: 'Denne browser kan ikke tegne 3D.',
-          views: ['Bagfra', 'Skråt bagfra', 'Fra siden', 'Forfra skråt'] },
+          views: ['Bagfra', 'Skråt bagfra', 'Fra siden', 'Forfra skråt'], skip: 'Spring over', snd: 'Lyd', on: 'til', off: 'fra', now: 'nu' },
     en: { close: 'Close', play: 'Play', pause: 'Pause', again: 'Play again', tempo: 'Speed', camera: 'Camera', terrain: 'Terrain', loading: 'Loading flyover …',
           libErr: 'The flyover could not be loaded. Check the connection and try again.', mapErr: 'Map error: ', zin: 'Zoom in', zout: 'Zoom out', noGl: 'This browser cannot draw 3D.',
-          views: ['Behind', 'Behind, angled', 'Side', 'Front, angled'] }
+          views: ['Behind', 'Behind, angled', 'Side', 'Front, angled'], skip: 'Skip', snd: 'Sound', on: 'on', off: 'off', now: 'now' }
   };
 
   var CSS = '#wsfly{position:fixed;inset:0;z-index:100000;background:#dfe9f3;font-family:system-ui,sans-serif;overscroll-behavior:none;touch-action:none}' +
@@ -25,6 +25,7 @@
     '#wsfly-close{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;background:rgba(15,20,30,.82)!important}' +
     '#wsfly-stop{position:absolute;top:calc(64px + env(safe-area-inset-top));left:10px;right:70px;color:#fff;font-size:20px;text-shadow:0 1px 6px #000;opacity:0;transition:opacity .6s;pointer-events:none}' +
     '#wsfly-stop.on{opacity:1}' +
+    '#wsfly-skip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--wsfly-bar,96px) + 14px);background:rgba(15,20,30,.82)!important;display:none}' +
     '#wsfly-zoom{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:center}' +
     '#wsfly-zoom button{width:46px;height:46px;padding:0;font-size:26px;line-height:1;background:rgba(15,20,30,.82)}' +
     '#wsfly-zl{color:#fff;font-size:13px;font-weight:600;text-align:center;text-shadow:0 1px 4px #000}' +
@@ -42,16 +43,71 @@
   function fetchJson(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function fetchBuf(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); }
 
+
+  /* ---------- sound: engine start in the intro, then music. Never the guide or the stories. ---------- */
+  var INTRO = { ENG: 3.45, OUT: 7.4, END: 11.0, XE0: 8.6, XE1: 11.8, XM0: 9.0, XM1: 12.3 }, MUSIC_LEVEL = .5, LOOP0 = .15, LOOP_LEN = 38.4;
+  function curve(kind, level) { var n = 64, a = new Float32Array(n); for (var i = 0; i < n; i++) { var u = i / (n - 1); a[i] = (kind === 'out' ? Math.cos(u * Math.PI / 2) : Math.sin(u * Math.PI / 2)) * level; } return a; }
+  function audioOpen(opts) {
+    var AC = window.AudioContext || window.webkitAudioContext, ctx = opts.audioCtx || null, own = false;
+    var A = { ctx: null, muted: false, ok: false, bufE: null, bufM: null, srcE: null, srcM: null, t0: 0, musicStarted: false, prevSession: null };
+    try { if (!ctx && AC) { ctx = new AC(); own = true; } } catch (e) { ctx = null; }
+    try { if (navigator.audioSession) { A.prevSession = navigator.audioSession.type; navigator.audioSession.type = 'playback'; } } catch (e) { }
+    A.ctx = ctx; A.ok = !!ctx;
+    var master, eg, engOut, mg, musOut;
+    if (ctx) {
+      master = ctx.createGain(); master.connect(ctx.destination);
+      engOut = ctx.createGain(); engOut.connect(master); eg = ctx.createGain(); eg.connect(engOut);
+      musOut = ctx.createGain(); musOut.connect(master); mg = ctx.createGain(); mg.connect(musOut); mg.gain.value = 0;
+    }
+    function dec(buf) { return new Promise(function (ok, bad) { var r = ctx.decodeAudioData(buf, ok, bad); if (r && r.then) r.then(ok, bad); }); }
+    A.load = function () {
+      if (!ctx) return Promise.resolve();
+      return Promise.all([fetchBuf(BASE_URL + 'flyover-motor.mp3').then(dec).catch(function () { return null; }),
+                          fetchBuf(BASE_URL + 'flyover-musik.mp3').then(dec).catch(function () { return null; })]).then(function (r) { A.bufE = r[0]; A.bufM = r[1]; }).catch(function () { });
+    };
+    function startMusic(at, fadeLen, level) {
+      if (!A.bufM) return;
+      var s = ctx.createBufferSource(); s.buffer = A.bufM; s.loop = true; s.loopStart = LOOP0; s.loopEnd = LOOP0 + LOOP_LEN;
+      var g = ctx.createGain(); g.gain.setValueAtTime(0, ctx.currentTime); g.gain.setValueCurveAtTime(curve('in', level), at, fadeLen);
+      s.connect(g); g.connect(musOut); s.start(at, LOOP0); A.srcM = s; A.gM = g;
+    }
+    A.begin = function () {                    /* the intro starts now: schedule the engine and the crossfade to the music */
+      if (!ctx) return; try { ctx.resume(); } catch (e) { }
+      var t0 = ctx.currentTime + .08; A.t0 = t0;
+      if (A.bufE) {
+        var s = ctx.createBufferSource(); s.buffer = A.bufE; s.connect(eg); eg.gain.setValueAtTime(1, t0);
+        eg.gain.setValueCurveAtTime(curve('out', 1), t0 + INTRO.XE0, INTRO.XE1 - INTRO.XE0); s.start(t0 + INTRO.ENG); A.srcE = s;
+      }
+      startMusic(t0 + INTRO.XM0, INTRO.XM1 - INTRO.XM0, MUSIC_LEVEL); A.musicAt = t0 + INTRO.XM0;
+    };
+    A.skip = function () {                     /* skip the intro: the engine fades quickly, the music comes in */
+      if (!ctx) return; var now = ctx.currentTime;
+      engOut.gain.cancelScheduledValues(now); engOut.gain.setValueAtTime(engOut.gain.value, now); engOut.gain.linearRampToValueAtTime(0, now + .6);
+      if (now + .1 < A.musicAt) { try { A.srcM && A.srcM.stop(); A.srcM && A.srcM.disconnect(); A.gM && A.gM.disconnect(); } catch (e) { } startMusic(now + .4, 2.5, MUSIC_LEVEL); A.musicAt = now + .4; }
+    };
+    A.mute = function (m) { A.muted = m; if (ctx) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .05); };
+    A.music = function (on) { if (ctx) musOut.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? .5 : .9); };
+    A.pause = function (p) { if (!ctx) return; try { p ? ctx.suspend() : ctx.resume(); } catch (e) { } };
+    A.close = function () {
+      try { navigator.audioSession && A.prevSession != null && (navigator.audioSession.type = A.prevSession === 'playback' ? 'auto' : A.prevSession); } catch (e) { }
+      if (!ctx) return;
+      [A.srcE, A.srcM].forEach(function (s) { try { s && s.stop(); } catch (e) { } try { s && s.disconnect(); } catch (e) { } });
+      try { master.disconnect(); } catch (e) { }
+      if (own) { try { ctx.close(); } catch (e) { } }
+    };
+    return A;
+  }
+
   function open(opts) {
     if (active) return;
     var T = TXT[opts.lang === 'da' ? 'da' : 'en'];
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     var root = document.createElement('div'); root.id = 'wsfly'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Flyover');
-    root.innerHTML = '<div id="wsfly-map"></div><div id="wsfly-msg"></div><div id="wsfly-stop"></div><div id="wsfly-err"></div>' +
+    root.innerHTML = '<div id="wsfly-map"></div><div id="wsfly-msg"></div><div id="wsfly-stop"></div><div id="wsfly-err"></div><button id="wsfly-skip" type="button"></button>' +
       '<button id="wsfly-close" type="button"></button>' +
       '<div id="wsfly-zoom"><button id="wsfly-zin" type="button">+</button><div id="wsfly-zl"></div><button id="wsfly-zout" type="button">\u2212</button></div>' +
       '<div id="wsfly-bar"><button class="main" id="wsfly-play" type="button"></button><input id="wsfly-pos" type="range" min="0" max="1000" value="0" aria-label="Position">' +
-      '<button id="wsfly-speed" type="button"></button><button id="wsfly-vw" type="button"></button><button id="wsfly-ex" type="button"></button></div>';
+      '<button id="wsfly-speed" type="button"></button><button id="wsfly-vw" type="button"></button><button id="wsfly-ex" type="button"></button><button id="wsfly-snd" type="button"></button></div>';
     document.body.appendChild(root);
     var prevOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     function q(id) { return root.querySelector('#wsfly-' + id); }
@@ -64,6 +120,7 @@
       if (state.onKey) document.removeEventListener('keydown', state.onKey);
       if (state.onResize) window.removeEventListener('resize', state.onResize);
       try { if (state.map) state.map.remove(); } catch (e) { }
+      try { if (state.audio) state.audio.close(); } catch (e) { }
       root.remove(); st.remove();
       document.documentElement.style.overflow = prevOverflow;
       active = null;
@@ -76,15 +133,107 @@
 
     function fail(text) { q('msg').textContent = text; }
     var threeP = window.THREE ? Promise.resolve() : loadScript(BASE_URL + 'flyover-three.min.js');
-    Promise.all([threeP, fetchJson(BASE_URL + 'flyover-bil.json'), fetchBuf(BASE_URL + 'flyover-bil.bin')]).then(function (r) {
+    var AU = audioOpen(opts);
+    state.audio = AU;
+    Promise.all([threeP, fetchJson(BASE_URL + 'flyover-bil.json'), fetchBuf(BASE_URL + 'flyover-bil.bin'), AU.load()]).then(function (r) {
       if (state.closed) return;
       if (!window.maplibregl || !window.THREE) throw new Error('lib');
-      start(r[1], r[2]);
+      start(r[1], r[2], AU);
     }).catch(function () { if (!state.closed) fail(T.libErr); });
 
-    function start(carMeta, carBuf) {
-      q('msg').textContent = '';
+    function start(carMeta, carBuf, AU) {
+      q('msg').textContent = T.loading;
       var D = { line: opts.track.map(function (p) { return [p[1], p[0]]; }), stops: (opts.pois || []).map(function (p) { return [p.lon, p.lat, p.name || '']; }) };
+/* A small cartoon driver. Car frame: x = left (driver side), y = up, z = forward. Metres. */
+function makeFigure() {
+  var M = function (c, r) { return new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? .75 : r, metalness: 0 }); };
+  var skin = M(0xe0ac84), hair = M(0x3a2a1e), shirt = M(0x2f7be5), pants = M(0x2e3846), shoe = M(0xf0f0f0), dark = M(0x0b0b0b, .3), hand = skin;
+  function mesh(g, m, x, y, z) { var o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); return o; }
+  function cap(r, len, m, y) { return mesh(new THREE.CapsuleGeometry(r, len, 4, 10), m, 0, y || 0, 0); }
+  var fig = new THREE.Group(), hips = new THREE.Group(); fig.add(hips);
+  var pel = mesh(new THREE.SphereGeometry(.15, 12, 8), pants); pel.scale.set(1.2, .8, .85); hips.add(pel);
+  var spine = new THREE.Group(); hips.add(spine);
+  var torso = cap(.14, .34, shirt, .27); torso.scale.set(1.3, 1, .8); spine.add(torso);
+  var neck = new THREE.Group(); neck.position.y = .56; spine.add(neck);
+  neck.add(mesh(new THREE.CylinderGeometry(.045, .05, .07, 8), skin, 0, .02, 0));
+  var head = new THREE.Group(); head.position.y = .1; neck.add(head);
+  head.add(mesh(new THREE.SphereGeometry(.112, 16, 12), skin, 0, .08, 0));
+  var hr = mesh(new THREE.SphereGeometry(.12, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55), hair, 0, .09, -.012); hr.rotation.x = -.25; head.add(hr);
+  var gl = mesh(new THREE.BoxGeometry(.19, .04, .05), dark, 0, .095, .095); head.add(gl);
+  head.add(mesh(new THREE.SphereGeometry(.022, 8, 6), skin, 0, .065, .115));
+  function arm(side) {
+    var sh = new THREE.Group(); sh.position.set(side * .21, .5, 0); spine.add(sh);
+    sh.add(mesh(new THREE.SphereGeometry(.06, 10, 8), shirt));
+    sh.add(cap(.05, .2, shirt, -.15));
+    var el = new THREE.Group(); el.position.y = -.29; sh.add(el);
+    el.add(cap(.042, .18, shirt, -.13));
+    el.add(mesh(new THREE.SphereGeometry(.05, 10, 8), hand, 0, -.30, 0));
+    return { sh: sh, el: el };
+  }
+  function leg(side) {
+    var th = new THREE.Group(); th.position.set(side * .1, -.02, 0); hips.add(th);
+    th.add(cap(.075, .3, pants, -.21));
+    var kn = new THREE.Group(); kn.position.y = -.43; th.add(kn);
+    kn.add(cap(.06, .27, pants, -.2));
+    var ft = new THREE.Group(); ft.position.y = -.42; kn.add(ft);
+    ft.add(mesh(new THREE.BoxGeometry(.1, .075, .27), shoe, 0, -.02, .07));
+    return { th: th, kn: kn, ft: ft };
+  }
+  var A = { l: arm(1), r: arm(-1) }, Lg = { l: leg(1), r: leg(-1) };
+  fig.traverse(function (o) { if (o.isMesh) o.frustumCulled = false; });
+  return { group: fig, hips: hips, spine: spine, neck: neck, head: head, arm: A, leg: Lg };
+}
+
+/* Choreography. Seat and wheel positions in the car frame (calibrated by looking at renders). */
+var SEAT = { x: .37, y: .47, z: -.28 }, WALK_FROM = { x: 3.6, z: -1.05 }, DOOR = { x: 1.25, y: .93, z: -.52 };
+function ss(a, b, t) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function pose(f, t, o) {
+  /* o: { shake } returns nothing, sets the figure. t in seconds from the start of the intro. */
+  var H = f.hips, S = f.spine, G = f.group, A = f.arm, L = f.leg;
+  var WALK_END = 2.2, SIT_END = 3.5;
+  var x, y, z, yaw, lean = 0, th = 0, kn = 0, ft = 0, ar = 0, el = 0, ar2 = 0, el2 = 0, hd = 0, hdy = 0, spy = 0;
+  if (t < WALK_END) {                       /* walks in from the left, towards the car (facing -x) */
+    var u = t / WALK_END; x = lerp(WALK_FROM.x, DOOR.x, u); z = lerp(WALK_FROM.z, DOOR.z, u); y = .93 + .025 * Math.abs(Math.sin(t * 7.2));
+    yaw = -Math.PI / 2; var ph = t * 7.2;
+    th = .55 * Math.sin(ph); kn = Math.max(0, .9 * Math.sin(ph - 1.1)); ar = -.45 * Math.sin(ph); el = -.25; ar2 = .45 * Math.sin(ph); el2 = -.25;
+    var th2 = -th, kn2 = Math.max(0, .9 * Math.sin(ph + Math.PI - 1.1));
+    L.l.th.rotation.x = th; L.l.kn.rotation.x = kn; L.r.th.rotation.x = th2; L.r.kn.rotation.x = kn2; L.l.ft.rotation.x = 0; L.r.ft.rotation.x = 0;
+    A.l.sh.rotation.set(ar, 0, .08); A.l.el.rotation.x = el; A.r.sh.rotation.set(ar2, 0, -.08); A.r.el.rotation.x = el2;
+    lean = .06;
+  } else {
+    var u2 = ss(WALK_END + .15, SIT_END, t);           /* steps over the door sill and sits down */
+    x = lerp(DOOR.x, SEAT.x, u2); z = lerp(DOOR.z, SEAT.z, u2); y = lerp(DOOR.y, SEAT.y, u2) + .22 * Math.sin(Math.PI * u2) * (1 - u2 * .4);
+    yaw = lerp(-Math.PI / 2, 0, ss(WALK_END, SIT_END - .3, t));
+    var sit = ss(WALK_END + .2, SIT_END, t);
+    th = lerp(0, -1.4, sit); kn = lerp(.1, 1.15, sit); ft = lerp(0, .32, sit);
+    lean = lerp(.06, -.04, sit) + .35 * Math.sin(Math.PI * Math.min(1, sit * 1.1));
+    var reach = ss(SIT_END, SIT_END + .35, t), key = ss(SIT_END + .2, SIT_END + .9, t) * (1 - ss(SIT_END + 1.25, SIT_END + 1.6, t));
+    var onWheel = ss(SIT_END + 1.5, SIT_END + 1.9, t);
+    /* left arm: from the side up to the wheel while sitting down */
+    ar = lerp(-.1, -.95, sit); el = lerp(-.25, -.9, sit);
+    /* right arm: to the key (right of the column), then to the wheel */
+    ar2 = lerp(lerp(-.1, -.95, sit), -.8, reach); el2 = lerp(lerp(-.25, -.9, sit), -1.0, reach);
+    ar2 = lerp(ar2, -.95, onWheel); el2 = lerp(el2, -.9, onWheel);
+    L.l.th.rotation.x = th; L.l.kn.rotation.x = kn; L.r.th.rotation.x = th; L.r.kn.rotation.x = kn; L.l.ft.rotation.x = ft; L.r.ft.rotation.x = ft;
+    A.l.sh.rotation.set(ar, 0, lerp(.08, -.14, sit)); A.l.el.rotation.x = el;
+    A.r.sh.rotation.set(ar2, lerp(0, .3, key), lerp(-.08, .14, sit)); A.r.el.rotation.x = el2;
+    A.r.el.rotation.z = .5 * Math.sin(key * 3.1);          /* a twist of the wrist */
+    hd = -.12 * ss(SIT_END, SIT_END + .5, t);              /* looks down at the key */
+    if (t > SIT_END + 1.9) { hd = lerp(hd, 0, ss(SIT_END + 1.9, SIT_END + 2.4, t)); hdy = .5 * Math.sin((t - SIT_END - 2.2) * 1.4) * ss(SIT_END + 2.2, SIT_END + 2.8, t) * (1 - ss(SIT_END + 4.2, SIT_END + 5, t)); }
+  }
+  G.position.set(x, 0, z); G.rotation.y = yaw; H.position.y = y; S.rotation.x = lean; f.head.rotation.x = hd; f.head.rotation.y = hdy;
+  if (t < WALK_END) f.head.rotation.x = 0;
+}
+function poseDrive(f, t) {
+  var G = f.group, H = f.hips, S = f.spine, A = f.arm, L = f.leg;
+  G.position.set(SEAT.x, 0, SEAT.z); G.rotation.y = 0; H.position.y = SEAT.y; S.rotation.x = -.04;
+  L.l.th.rotation.x = L.r.th.rotation.x = -1.4; L.l.kn.rotation.x = L.r.kn.rotation.x = 1.15; L.l.ft.rotation.x = L.r.ft.rotation.x = .32;
+  var s = .06 * Math.sin(t * 1.3);
+  A.l.sh.rotation.set(-.95, 0, -.14 + s * .3); A.l.el.rotation.set(-.9, 0, 0); A.r.sh.rotation.set(-.95, 0, .14 - s * .3); A.r.el.rotation.set(-.9, 0, 0);
+  f.head.rotation.x = 0; f.head.rotation.y = .12 * Math.sin(t * .5);
+}
+
 /*MATH*/
 var L=D.line, cum=[0], i;
 function dist(a,b){var dx=(b[0]-a[0])*Math.cos(a[1]*Math.PI/180)*111320,dy=(b[1]-a[1])*110540;return Math.hypot(dx,dy)}
@@ -167,10 +316,12 @@ function buildCar(meta,ab,envMap){
         var t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
         var p = new THREE.PMREMGenerator(renderer), e = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); return e;
       }
+      var FS = { mode: 'intro', t: 0, fig: null, rig: null, shake: 0, shakeF: 22, clock: 0 };
       function makeCar() {
-        var g = new THREE.Group();
+        var g = new THREE.Group(); FS.rig = g;
         var car = buildCar(carMeta, carBuf, null);
         car.matrixAutoUpdate = false; car.matrix.set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1); g.add(car);
+        FS.fig = makeFigure(); car.add(FS.fig.group);
         var sh = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .13, depthWrite: false }));
         sh.scale.set(.9, 1.98, 1); sh.position.z = .03; g.add(sh);
         return g;
@@ -186,6 +337,8 @@ function buildCar(meta,ab,envMap){
           this.scene.environment = makeEnv(this.renderer); this.renderer.resetState();
         },
         render: function (gl, args) {
+          if (FS.fig) { if (FS.mode === 'intro') pose(FS.fig, FS.t); else poseDrive(FS.fig, FS.t); }
+          if (FS.rig) { var a = FS.shake, w = FS.clock * FS.shakeF * 6.2832; FS.rig.position.set(.6 * a * Math.sin(w * 1.31 + 1), .4 * a * Math.sin(w * .77), a * Math.sin(w)); }
           var mm = args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : (args.modelViewProjectionMatrix || args);
           var el = this.map.queryTerrainElevation([carState.lng, carState.lat]) || 0;
           var mc = maplibregl.MercatorCoordinate.fromLngLat([carState.lng, carState.lat], el), s = mc.meterInMercatorCoordinateUnits() * carState.scale;
@@ -199,15 +352,18 @@ function buildCar(meta,ab,envMap){
       var t1 = 0; for (i = 1; i < N; i++) t1 += STEP / Math.max(1, VP[i]);
       var TEMPOS = [0.5, 1, 2, 4, 10, 20, 50], spd = 0.5;
       for (i = 0; i < TEMPOS.length; i++) { if (TEMPOS[i] <= 20 && t1 / TEMPOS[i] >= 90) spd = TEMPOS[i]; }
+      var intro = { on: true, t: 0, began: false }, IZ = 22, IP = 60, IB0 = 0, lastSpdTxt = '';
       var VIEWS = [0, 40, 90, 150], VPITCH = [62, 52, 48, 52], vi = 0, camOff = 0, camPitch = 62;
-      var exag = 3, playing = true, d = 0, bear = null, last = null, zoom = 12, ZMIN = 10, ZMAX = 21.5, ZSTEPS = [10, 12, 14, 16, 18, 20, 21.5], carHead = null, lastDone = 0;
+      var exag = 3, playing = false, d = 0, bear = null, last = null, zoom = 12, ZMIN = 10, ZMAX = 21.5, ZSTEPS = [10, 12, 14, 16, 18, 20, 21.5], carHead = null, lastDone = 0;
       function fixBar() { root.style.setProperty('--wsfly-bar', q('bar').offsetHeight + 'px'); }
       state.onResize = fixBar; window.addEventListener('resize', state.onResize); fixBar();
-      function setSpeedLabel() { q('speed').textContent = T.tempo + ': ' + spd + 'x'; }
+      /* the flight slows down gradually when you zoom in: your tempo at zoom 12 and further out, 1x at the closest zoom */
+      function effSpd() { if (spd <= 1) return spd; var t = Math.max(0, Math.min(1, (zoom - 12) / (ZMAX - 12))); return Math.pow(spd, 1 - t); }
+      function setSpeedLabel() { var e = effSpd(), txt = T.tempo + ': ' + spd + 'x' + (Math.abs(e - spd) > .05 * spd ? ' (' + T.now + ' ' + (e < 10 ? e.toFixed(1) : Math.round(e)) + 'x)' : ''); if (txt !== lastSpdTxt) { lastSpdTxt = txt; q('speed').textContent = txt; } }
       function vwLabel() { q('vw').textContent = T.camera + ': ' + T.views[vi]; }
       function exLabel() { q('ex').textContent = T.terrain + ': ' + exag + 'x'; }
-      function playLabel() { q('play').textContent = playing ? T.pause : (d >= total ? T.again : T.play); }
-      setSpeedLabel(); vwLabel(); exLabel(); playLabel(); q('zin').setAttribute('aria-label', T.zin); q('zout').setAttribute('aria-label', T.zout);
+      function playLabel() { q('play').disabled = intro.on; q('play').textContent = playing ? T.pause : (d >= total ? T.again : T.play); }
+      setSpeedLabel(); vwLabel(); exLabel(); playLabel(); fixBar(); q('zin').setAttribute('aria-label', T.zin); q('zout').setAttribute('aria-label', T.zout);
 
       var map;
       try {
@@ -227,38 +383,75 @@ function buildCar(meta,ab,envMap){
         map.addSource('stops', { type: 'geojson', data: { type: 'FeatureCollection', features: D.stops.map(function (s) { return { type: 'Feature', properties: { n: s[2] }, geometry: { type: 'Point', coordinates: [s[0], s[1]] } }; }) } });
         map.addLayer({ id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': 7, 'circle-color': '#2f7be5', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
         map.addLayer(carLayer);
-        bear = interp(hc, 0); state.raf = requestAnimationFrame(tick);
+        bear = interp(hc, 0); IB0 = (interp(hv, 0) + 135) % 360;
+        var pad = function () { return { top: Math.round(map.getCanvas().clientHeight * 0.28), bottom: 0, left: 0, right: 0 }; };
+        function whenIdle(ms) { return new Promise(function (ok) { var done = false; function fin() { if (!done) { done = true; ok(); } } try { map.once('idle', fin); } catch (e) { } setTimeout(fin, ms); }); }
+        /* load the map tiles for both the far view and the close view first, so the pull-out does not show empty ground */
+        map.jumpTo({ center: L[0], bearing: bear, pitch: 62, zoom: 12, padding: pad() });
+        whenIdle(6000).then(function () {
+          if (state.closed) return;
+          map.jumpTo({ center: L[0], bearing: IB0, pitch: IP, zoom: IZ, padding: pad() });
+          return whenIdle(4000);
+        }).then(function () {
+          if (state.closed) return;
+          q('msg').textContent = ''; intro.began = true; AU.begin(); fixBar();
+          q('skip').style.display = 'block'; state.raf = requestAnimationFrame(tick);
+        });
       });
 
+      function shakeAt(t) {                       /* the car trembles when the engine runs */
+        var a = 0, f = 22;
+        if (t >= 3.55 && t < 4.15) { a = .0045; f = 9; }
+        else if (t >= 4.15) { a = .0016; var r = ss(7.9, 8.6, t) * (1 - ss(10.1, 10.7, t)); a += .0028 * r; f = 22 + 11 * r; a *= 1 - ss(10.7, 11.8, t); }
+        FS.shake = a; FS.shakeF = f;
+      }
       function frame(dt, now) {
-        var p = at(d), k = p[2];
-        bear = stepCamera(bear, winHead(CUMC, d, 250 * Math.max(1, spd)), dt, Math.max(1, Math.sqrt(spd / 2)));
+        var p = at(d), k = p[2], es = effSpd();
+        FS.clock += dt;
+        if (!intro.on) bear = stepCamera(bear, winHead(CUMC, d, 250 * Math.max(1, es)), dt, Math.max(1, Math.sqrt(es / 2)));
         camOff = (camOff + angdiff(camOff, VIEWS[vi]) * (1 - Math.exp(-dt / .7)) + 360) % 360;
         var zt = Math.max(0, Math.min(1, (zoom - 15) / 6)), tp = VPITCH[vi] + 16 * zt * zt * (3 - 2 * zt);
         camPitch += (tp - camPitch) * (1 - Math.exp(-dt / .7));
+        var cz = zoom, cp = camPitch, cb = (bear + camOff + 360) % 360;
+        if (intro.on) {                              /* close on the car, then pull out to the flight view */
+          var e = ss(INTRO.OUT, INTRO.END, intro.t);
+          cz = lerp(IZ, zoom, e); cp = lerp(IP, camPitch, e); cb = (IB0 + angdiff(IB0, cb) * e + 360) % 360;
+          FS.mode = 'intro'; FS.t = intro.t; shakeAt(intro.t);
+        } else { FS.mode = 'drive'; FS.t += dt; FS.shake = Math.max(0, FS.shake - dt * .004); }
         var h = map.getCanvas().clientHeight;
-        map.jumpTo({ center: [p[0], p[1]], bearing: (bear + camOff + 360) % 360, pitch: camPitch, zoom: zoom, padding: { top: Math.round(h * 0.28), bottom: 0, left: 0, right: 0 } });
-        var mpp = 78271.5 * Math.cos(p[1] * Math.PI / 180) / Math.pow(2, zoom);
-        carHead = carHead === null ? interp(hv, d) : stepCar(carHead, winHead(CUMV, d, 32 * Math.max(1, Math.sqrt(spd))), dt, Math.max(1, Math.sqrt(spd / 2)));
+        map.jumpTo({ center: [p[0], p[1]], bearing: cb, pitch: cp, zoom: cz, padding: { top: Math.round(h * 0.28), bottom: 0, left: 0, right: 0 } });
+        var mpp = 78271.5 * Math.cos(p[1] * Math.PI / 180) / Math.pow(2, cz);
+        carHead = carHead === null ? interp(hv, d) : (intro.on ? carHead : stepCar(carHead, winHead(CUMV, d, 32 * Math.max(1, Math.sqrt(es))), dt, Math.max(1, Math.sqrt(es / 2))));
         carState.lng = p[0]; carState.lat = p[1]; carState.head = carHead; carState.scale = Math.max(1, 48 * mpp / 4.0);
         if (now - lastDone > 120) {                       /* the red line is updated about 8 times a second, not every frame */
-          lastDone = now;
+          lastDone = now; setSpeedLabel();
           var c = L.slice(0, k); c.push([p[0], p[1]]); if (c.length < 2) c = [L[0], [p[0], p[1]]];
           map.getSource('done').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } });
         }
         var near = -1, nd = 1e9; D.stops.forEach(function (s, j) { var x = dist([s[0], s[1]], [p[0], p[1]]); if (x < nd) { nd = x; near = j; } });
-        var el = q('stop'); if (nd < 250 && near > -1) { el.textContent = D.stops[near][2]; el.className = 'on'; } else el.className = '';
+        var el = q('stop'); if (!intro.on && nd < 250 && near > -1) { el.textContent = D.stops[near][2]; el.className = 'on'; } else el.className = '';
         q('pos').value = Math.round(d / total * 1000);
+      }
+      function endIntro() {
+        intro.on = false; FS.t = 0; playing = true; q('skip').style.display = 'none'; q('pos').disabled = false; playLabel();
       }
       function tick(t) {
         if (state.closed) return;
         if (last === null) last = t; var dt = Math.min(0.1, (t - last) / 1000); last = t;
+        if (intro.on) { intro.t += dt; if (intro.t >= INTRO.END) endIntro(); }
         var vNow = speedAt(VP, STEP, d);
-        if (playing) { d += dt * vNow * spd; if (d >= total) { d = total; playing = false; playLabel(); } }
+        if (playing) { d += dt * vNow * effSpd(); if (d >= total) { d = total; playing = false; playLabel(); AU.music(false); } }
         frame(dt, t); state.raf = requestAnimationFrame(tick);
       }
+      q('pos').disabled = true;
+      active.dbg = function () { return { introT: intro.t, on: intro.on, d: d, total: total, eff: effSpd(), playing: playing, zoom: zoom, ctx: AU.ctx ? AU.ctx.state : null, bufE: !!AU.bufE, bufM: !!AU.bufM, muted: AU.muted }; };
+      q('skip').textContent = T.skip + ' \u25B8\u25B8';
+      q('skip').onclick = function () { if (!intro.on) return; AU.skip(); if (intro.t < INTRO.OUT) intro.t = INTRO.OUT; else { intro.t = INTRO.END; endIntro(); } };
+      function sndLabel() { q('snd').textContent = '\u266A ' + T.snd + ': ' + (AU.muted ? T.off : T.on); }
+      if (!AU.ok) q('snd').style.display = 'none'; sndLabel();
+      q('snd').onclick = function () { AU.mute(!AU.muted); sndLabel(); };
       function showZoom() { q('zl').textContent = zoom.toFixed(1); }
-      function setZoom(z) { zoom = Math.max(ZMIN, Math.min(ZMAX, z)); showZoom(); }
+      function setZoom(z) { zoom = Math.max(ZMIN, Math.min(ZMAX, z)); showZoom(); setSpeedLabel(); }
       showZoom();
       q('zin').onclick = function () { for (var i = 0; i < ZSTEPS.length; i++) if (ZSTEPS[i] > zoom + 0.05) { setZoom(ZSTEPS[i]); return; } };
       q('zout').onclick = function () { for (var i = ZSTEPS.length - 1; i >= 0; i--) if (ZSTEPS[i] < zoom - 0.05) { setZoom(ZSTEPS[i]); return; } };
@@ -269,12 +462,12 @@ function buildCar(meta,ab,envMap){
       mapEl.addEventListener('touchstart', function (e) { if (e.touches.length === 2) pinch = tdist(e); }, { passive: true });
       mapEl.addEventListener('touchmove', function (e) { if (e.touches.length === 2 && pinch) { e.preventDefault(); var n = tdist(e); setZoom(zoom + Math.log2(n / pinch)); pinch = n; } }, { passive: false });
       mapEl.addEventListener('touchend', function () { pinch = null; });
-      q('play').onclick = function () { if (d >= total) d = 0; playing = !playing; playLabel(); };
-      q('pos').oninput = function () { d = this.value / 1000 * total; bear = interp(hc, d); carHead = interp(hv, d); if (d < total) { playing = playing; } playLabel(); };
-      q('speed').onclick = function () { var k = TEMPOS.indexOf(spd); spd = TEMPOS[(k + 1) % TEMPOS.length]; setSpeedLabel(); };
+      q('play').onclick = function () { if (intro.on) return; if (d >= total) { d = 0; AU.music(true); } playing = !playing; playLabel(); AU.pause(!playing); };
+      q('pos').oninput = function () { if (intro.on) return; d = this.value / 1000 * total; bear = interp(hc, d); carHead = interp(hv, d); if (d < total) { playing = playing; } playLabel(); };
+      q('speed').onclick = function () { var k = TEMPOS.indexOf(spd); spd = TEMPOS[(k + 1) % TEMPOS.length]; lastSpdTxt = ''; setSpeedLabel(); };
       q('vw').onclick = function () { vi = (vi + 1) % VIEWS.length; vwLabel(); };
       q('ex').onclick = function () { exag = exag === 3 ? 1 : exag === 1 ? 5 : 3; map.setTerrain({ source: 'dem', exaggeration: exag }); exLabel(); };
     }
   }
-  window.WaysideFlyover = { open: open, isOpen: function () { return !!active; }, close: function () { if (active) active.close(); } };
+  window.WaysideFlyover = { open: open, isOpen: function () { return !!active; }, close: function () { if (active) active.close(); }, dbg: function () { return active && active.dbg ? active.dbg() : null; } };
 })();
