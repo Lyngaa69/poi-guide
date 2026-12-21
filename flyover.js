@@ -609,7 +609,9 @@ function buildCar(meta,ab,envMap){
       function frame(dt, now) {
         var p = at(d), k = p[2], es = effSpd();
         FS.clock += dt;
-        if (!intro.on) bear = stepCamera(bear, winHead(CUMC, d, 250 * Math.max(1, es)), dt, Math.max(1, Math.sqrt(es / 2)));
+        var scrM = REC ? 78271.5 * Math.cos(p[1] * Math.PI / 180) / Math.pow(2, zoom) * Math.min(REC.w, REC.h) : 0;     /* a video: how many metres the picture is wide on the ground */
+        if (!intro.on) bear = REC ? stepCamera(bear, winHead(CUMC, d, Math.max(250 * es, 1.25 * scrM)), dt, 5)          /* calm: look along the road over more than a screen, turn slowly */
+                                  : stepCamera(bear, winHead(CUMC, d, 250 * Math.max(1, es)), dt, Math.max(1, Math.sqrt(es / 2)));
         camOff = (camOff + angdiff(camOff, VIEWS[vi]) * (1 - Math.exp(-dt / .7)) + 360) % 360;
         var cz = zoom;
         if (intro.on) cz = Math.max(ZSTART, zoom);
@@ -621,9 +623,14 @@ function buildCar(meta,ab,envMap){
           if (I3) I3.render(intro.t, endState(), FS.shake, FS.shakeF, FS.clock);
         } else { FS.mode = 'drive'; FS.t += dt; FS.shake = Math.max(0, FS.shake - dt * .004); }
         var h = map.getCanvas().clientHeight;
-        map.jumpTo({ center: [p[0], p[1]], bearing: cb, pitch: cp, zoom: cz, padding: { top: Math.round(h * 0.28), bottom: 0, left: 0, right: 0 } });
+        var pc = p;
+        if (REC && !intro.on) {                      /* a video: the camera glides along the road's average line, so small wiggles in the road do not move the picture */
+          var am = .2 * scrM * ss(0, 9, tPlay), sx = 0, sy = 0, o;
+          if (am > 1) { for (o = -2; o <= 2; o++) { var pq = at(d + o * am / 2); sx += pq[0]; sy += pq[1]; } pc = [sx / 5, sy / 5, k]; }
+        }
+        map.jumpTo({ center: [pc[0], pc[1]], bearing: cb, pitch: cp, zoom: cz, padding: { top: Math.round(h * 0.28), bottom: 0, left: 0, right: 0 } });
         var mpp = 78271.5 * Math.cos(p[1] * Math.PI / 180) / Math.pow(2, cz);
-        carHead = carHead === null ? interp(hv, d) : (intro.on ? carHead : stepCar(carHead, winHead(CUMV, d, 32 * Math.max(1, Math.sqrt(es))), dt, Math.max(1, Math.sqrt(es / 2))));
+        carHead = carHead === null ? interp(hv, d) : (intro.on ? carHead : stepCar(carHead, winHead(CUMV, d, Math.max(32 * Math.max(1, Math.sqrt(es)), .05 * scrM)), dt, Math.max(1, Math.sqrt(es / 2))));
         carState.lng = p[0]; carState.lat = p[1]; carState.head = carHead; carState.scale = Math.max(1, 48 * mpp / 4.0);
         if (now - lastDone > 120) {                       /* the red line is updated about 8 times a second, not every frame */
           lastDone = now; setSpeedLabel();
@@ -655,7 +662,7 @@ function buildCar(meta,ab,envMap){
         frame(dt, t); if (state.rec) composeRec(t); state.raf = requestAnimationFrame(tick);
       }
       q('pos').disabled = true;
-      active.dbg = function () { return { introT: intro.t, on: intro.on, d: d, total: total, eff: effSpd(), playing: playing, zoom: zoom, ctx: AU.ctx ? AU.ctx.state : null, bufE: !!AU.bufE, bufM: !!AU.bufM, muted: AU.muted }; };
+      active.dbg = function () { return { bear: bear, introT: intro.t, on: intro.on, d: d, total: total, eff: effSpd(), playing: playing, zoom: zoom, ctx: AU.ctx ? AU.ctx.state : null, bufE: !!AU.bufE, bufM: !!AU.bufM, muted: AU.muted }; };
       q('skip').textContent = T.skip + ' \u25B8\u25B8';
       q('skip').onclick = function () { if (!intro.on) return; AU.skip(); if (intro.t < INTRO.OUT) { var ac = AU.clock(); intro.off += INTRO.OUT - intro.t; intro.t = INTRO.OUT; } else { intro.t = INTRO.END; endIntro(); } };
       function sndLabel() { q('snd').textContent = '\u266A ' + T.snd + ': ' + (AU.muted ? T.off : T.on); }
