@@ -479,7 +479,7 @@ function buildCar(meta,ab,envMap){
       var intro = { on: true, t: 0, off: 0, began: false }, I3 = null, lastSpdTxt = '', ZSTART = 19.5, ZOUT = REC ? 8 : 3.8, zoutT = null, tPlay = 0;
       function pitchFor(z) { var zt = Math.max(0, Math.min(1, (z - 15) / 6)); return VPITCH[vi] + 16 * zt * zt * (3 - 2 * zt); }
       var VIEWS = [0, 40, 90, 150], VPITCH = [62, 52, 48, 52], vi = 0, camOff = 0, camPitch = 62;
-      var exag = 3, playing = false, d = 0, bear = null, last = null, zoom = REC ? 14 : 12, ZMIN = 10, ZMAX = 21.5, ZSTEPS = [10, 12, 14, 16, 18, 20, 21.5], carHead = null, lastDone = 0;
+      var exag = 3, playing = false, d = 0, bear = null, last = null, zoom = REC ? 15 : 12, ZMIN = 10, ZMAX = 21.5, ZSTEPS = [10, 12, 14, 16, 18, 20, 21.5], carHead = null, lastDone = 0;
       function fixBar() { root.style.setProperty('--wsfly-bar', q('bar').offsetHeight + 'px'); }
       state.onResize = function () { fixBar(); fitRec(); }; window.addEventListener('resize', state.onResize); fixBar();
       /* the flight slows down gradually when you zoom in: your tempo at zoom 12 and further out, 1x at the closest zoom */
@@ -554,7 +554,7 @@ function buildCar(meta,ab,envMap){
         var rec = null, mime = '', lastErr = null, withSound = !!at;
         function make(strm) {
           for (var j = 0; j < tries.length && !rec; j++) {
-            var o = tries[j] ? { mimeType: tries[j], videoBitsPerSecond: 7000000, audioBitsPerSecond: 160000 } : {};
+            var o = tries[j] ? { mimeType: tries[j], videoBitsPerSecond: (REC.seconds > 100 ? 5000000 : 7000000), audioBitsPerSecond: 160000 } : {};
             try { rec = new MediaRecorder(strm, o); mime = tries[j]; } catch (e) { lastErr = e; rec = null; }
             if (!rec && tries[j]) { try { rec = new MediaRecorder(strm, { mimeType: tries[j] }); mime = tries[j]; } catch (e2) { lastErr = e2; rec = null; } }
           }

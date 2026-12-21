@@ -297,7 +297,7 @@ details.tips li { margin-bottom: 4px; }
         <div class="row"><button class="btn sign" id="cSave" type="button">Save and connect</button></div>
         <p class="status" id="cMsg" role="status"></p>
       </details>
-      <p class="hint" id="studioVersion" style="margin-bottom:0;">Studio v64 (21 Dec 2026)</p>
+      <p class="hint" id="studioVersion" style="margin-bottom:0;">Studio v65 (21 Dec 2026)</p>
     </div>
 
     <h1>Add stops to a route</h1>
@@ -486,7 +486,7 @@ details.tips li { margin-bottom: 4px; }
       <p class="hint" style="margin-top:0;">Makes a short video of the route: a driver gets into the black MX-5, starts it, and the camera flies out and follows the route, with engine sound and music. The video is recorded while it plays, so it takes as long as the video. Keep this tab open and in front until it is done. The stops and the route line come from what you see above.</p>
       <div class="row">
         <label class="field grow"><span>Format</span><select id="vidFormat"><option value="1080x1920">Vertical 9:16 (stories, reels, TikTok)</option><option value="1080x1080">Square 1:1</option><option value="1920x1080">Wide 16:9</option></select></label>
-        <label class="field grow"><span>Length of the flight (plus about 11 s intro)</span><select id="vidSeconds"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">120 seconds</option></select></label>
+        <label class="field grow"><span>Length of the flight (plus about 11 s intro)</span><select id="vidSeconds"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">120 seconds</option><option value="180">180 seconds (3 min)</option><option value="240">240 seconds (4 min)</option></select></label>
       </div>
       <label class="field"><span>Title in the video (empty = none)</span><input type="text" id="vidTitle" autocomplete="off"></label>
       <div class="row" style="margin-top:10px;"><button class="btn" id="vidBtn" type="button">Make the video</button></div>
@@ -2521,7 +2521,7 @@ details.tips li { margin-bottom: 4px; }
     function say(t, bad) { msg.className = 'status' + (bad ? ' bad' : ''); msg.textContent = t || ''; }
     function ensureLib(cb) {
       if (window.WaysideFlyover) return cb();
-      var s = document.createElement('script'); s.src = 'flyover.js?v=64'; s.async = true;
+      var s = document.createElement('script'); s.src = 'flyover.js?v=65'; s.async = true;
       s.onload = cb; s.onerror = function () { busy = false; btn.disabled = false; say('flyover.js could not be loaded. It must be in the same folder as this page on GitHub.', true); };
       document.head.appendChild(s);
     }
