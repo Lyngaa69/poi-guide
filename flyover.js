@@ -15,7 +15,9 @@
           views: ['Behind', 'Behind, angled', 'Side', 'Front, angled'], skip: 'Skip', snd: 'Sound', on: 'on', off: 'off', now: 'now' }
   };
 
-  var CSS = '#wsfly{position:fixed;inset:0;z-index:100000;background:#dfe9f3;font-family:system-ui,sans-serif;overscroll-behavior:none;touch-action:none}' +
+  var CSS = '#wsfly.rec #wsfly-bar,#wsfly.rec #wsfly-zoom,#wsfly.rec #wsfly-skip,#wsfly.rec #wsfly-close,#wsfly.rec #wsfly-stop,#wsfly.rec .maplibregl-ctrl-bottom-right,#wsfly.rec #wsfly-msg{display:none!important}' +
+    '#wsfly-bd{position:fixed;inset:0;z-index:99999;background:#10141a}#wsfly-rb{position:fixed;left:0;right:0;top:0;z-index:100001;height:60px;display:flex;align-items:center;gap:14px;justify-content:center;background:#10141a;color:#fff;font:600 15px system-ui,sans-serif}#wsfly-rb button{font:600 15px system-ui;padding:8px 16px;border-radius:8px;border:0;background:#3a4252;color:#fff}' +
+    '#wsfly{position:fixed;inset:0;z-index:100000;background:#dfe9f3;font-family:system-ui,sans-serif;overscroll-behavior:none;touch-action:none}' +
     '#wsfly *{box-sizing:border-box}' +
     '#wsfly-map{position:absolute;inset:0;background:#dfe9f3;touch-action:none}' +
     '#wsfly button{font:inherit;padding:10px 16px;border:0;border-radius:10px;background:#3a4352;color:#fff;cursor:pointer}' +
@@ -45,7 +47,7 @@
 
 
   /* ---------- sound: engine start in the intro, then music. Never the guide or the stories. ---------- */
-  var INTRO = { ENG: 3.45, OUT: 7.4, END: 11.0, XE0: 8.6, XE1: 11.8, XM0: 9.0, XM1: 12.3 }, MUSIC_LEVEL = .5, LOOP0 = .15, LOOP_LEN = 38.4;
+  var INTRO = { ENG: 3.45, OUT: 7.4, END: 10.6, XE0: 8.6, XE1: 11.8, XM0: 9.0, XM1: 12.3 }, MUSIC_LEVEL = .5, LOOP0 = .15, LOOP_LEN = 38.4;
   function curve(kind, level) { var n = 64, a = new Float32Array(n); for (var i = 0; i < n; i++) { var u = i / (n - 1); a[i] = (kind === 'out' ? Math.cos(u * Math.PI / 2) : Math.sin(u * Math.PI / 2)) * level; } return a; }
   function audioOpen(opts) {
     var AC = window.AudioContext || window.webkitAudioContext, ctx = opts.audioCtx || null, own = false;
@@ -91,6 +93,10 @@
       var lat = 0; try { lat = ctx.outputLatency || 0; } catch (e) { }
       return Math.max(0, ctx.currentTime - A.t0 - lat);
     };
+    A.recordTrack = function () {              /* the sound for a recording: a copy of everything you hear */
+      if (!ctx || !ctx.createMediaStreamDestination) return null;
+      var dest = ctx.createMediaStreamDestination(); master.connect(dest); return dest.stream.getAudioTracks()[0] || null;
+    };
     A.mute = function (m) { A.muted = m; if (ctx) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .05); };
     A.music = function (on) { if (ctx) musOut.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? .5 : .9); };
     A.pause = function (p) { if (!ctx) return; try { p ? ctx.suspend() : ctx.resume(); } catch (e) { } };
@@ -114,12 +120,23 @@
       '<div id="wsfly-zoom"><button id="wsfly-zin" type="button">+</button><div id="wsfly-zl"></div><button id="wsfly-zout" type="button">\u2212</button></div>' +
       '<div id="wsfly-bar"><button class="main" id="wsfly-play" type="button"></button><input id="wsfly-pos" type="range" min="0" max="1000" value="0" aria-label="Position">' +
       '<button id="wsfly-speed" type="button"></button><button id="wsfly-vw" type="button"></button><button id="wsfly-ex" type="button"></button><button id="wsfly-snd" type="button"></button></div>';
-    document.body.appendChild(root);
+    var REC = opts.record || null, recBar = null, recBd = null;
+    if (REC) {                                   /* Studio's video: a fixed-size picture, shown scaled to fit the window */
+      REC.w = REC.w || 1080; REC.h = REC.h || 1920; REC.seconds = REC.seconds || 30;
+      root.className = 'rec'; recBd = document.createElement('div'); recBd.id = 'wsfly-bd'; document.body.appendChild(recBd);
+      recBar = document.createElement('div'); recBar.id = 'wsfly-rb'; recBar.innerHTML = '<span id="wsfly-rt"></span><button type="button" id="wsfly-rc">Cancel</button>'; document.body.appendChild(recBar);
+    }
+    function fitRec() {
+      if (!REC) return; var s = Math.min((window.innerWidth - 24) / REC.w, (window.innerHeight - 72) / REC.h, 1);
+      root.style.cssText = 'right:auto;bottom:auto;inset:auto;left:' + Math.round((window.innerWidth - REC.w * s) / 2) + 'px;top:66px;width:' + REC.w + 'px;height:' + REC.h + 'px;transform-origin:0 0;transform:scale(' + s + ')';
+    }
+    document.body.appendChild(root); fitRec();
     var prevOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     function q(id) { return root.querySelector('#wsfly-' + id); }
     q('close').textContent = '\u2715 ' + T.close;
     q('msg').textContent = T.loading;
-    var state = { raf: 0, map: null, closed: false, onKey: null, onResize: null };
+    var state = { raf: 0, map: null, closed: false, onKey: null, onResize: null, rec: null };
+    if (REC) root.querySelector('#wsfly-map') && (state.fit = fitRec);
     function close() {
       if (state.closed) return; state.closed = true;
       if (state.raf) cancelAnimationFrame(state.raf);
@@ -128,6 +145,8 @@
       try { if (state.map) state.map.remove(); } catch (e) { }
       try { if (state.audio) state.audio.close(); } catch (e) { }
       try { if (state.i3) state.i3(); } catch (e) { }
+      if (state.rec && !state.rec.done) { state.rec.cancelled = true; try { state.rec.rec.state !== 'inactive' && state.rec.rec.stop(); } catch (e) { } }
+      if (recBar) recBar.remove(); if (recBd) recBd.remove();
       root.remove(); st.remove();
       document.documentElement.style.overflow = prevOverflow;
       active = null;
@@ -243,12 +262,12 @@ function poseDrive(f, t) {
 
 /* The intro scene: a generic, good-looking lay-by with the car, in its own three.js canvas on top of the map.
    It ends in the same view as the flight, then dissolves into the map. */
-function createIntro3D(mountAfter, carMeta, carBuf) {
+function createIntro3D(mountAfter, carMeta, carBuf, forRecording) {
   var FOV = 36.87, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })(7);
   var cv = document.createElement('canvas'); cv.id = 'wsfly-i3'; cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none';
   mountAfter.parentNode.insertBefore(cv, mountAfter.nextSibling);
-  var R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(3, Math.max(2, window.devicePixelRatio || 1)));
+  var R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!forRecording });
+  R.setPixelRatio(forRecording ? 1 : Math.min(3, Math.max(2, window.devicePixelRatio || 1)));
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
   var sc = new THREE.Scene(); sc.fog = new THREE.FogExp2(0xd3e1ec, .0011);
   var cam = new THREE.PerspectiveCamera(FOV, 1, .3, 5000);
@@ -270,20 +289,23 @@ function createIntro3D(mountAfter, carMeta, carBuf) {
   }
   var grass = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ map: noiseTex('#4f7d3a', ['#5d8f45', '#456f33', '#6a9a4c', '#3d6430'], 256, 500, 500), roughness: 1 }));
   grass.rotation.x = -Math.PI / 2; grass.position.y = -.02; grass.receiveShadow = true; sc.add(grass);
-  var ash = new THREE.MeshStandardMaterial({ map: noiseTex('#4d4f53', ['#58595d', '#43454a', '#65676b', '#36383c'], 256, 16 / 2.5, 500 / 2.5), roughness: .95 });
-  var pad = new THREE.Mesh(new THREE.PlaneGeometry(16, 500), ash); pad.rotation.x = -Math.PI / 2; pad.position.set(3, 0, 0); pad.receiveShadow = true; sc.add(pad);
+  function ashTex(rx, ry) { return new THREE.MeshStandardMaterial({ map: noiseTex('#4d4f53', ['#58595d', '#43454a', '#65676b', '#36383c'], 256, rx / 2.5, ry / 2.5), roughness: .95 }); }
+  /* the road runs along z: right lane x 2..5.5, middle line x 5.5, left lane 5.5..9. The car stands in a lay-by on the road's right-hand side (x -2.6..2) */
+  var road = new THREE.Mesh(new THREE.PlaneGeometry(7, 500), ashTex(7, 500)); road.rotation.x = -Math.PI / 2; road.position.set(5.5, 0, 0); road.receiveShadow = true; sc.add(road);
+  var lay = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 12), ashTex(4.6, 12)); lay.rotation.x = -Math.PI / 2; lay.position.set(-.3, 0, 0); lay.receiveShadow = true; sc.add(lay);
   var lineM = new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: .8 });
   function line(w, l, x, z) { var m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), lineM); m.rotation.x = -Math.PI / 2; m.position.set(x, .006, z); m.receiveShadow = true; sc.add(m); }
-  line(.12, 500, -4.9, 0); line(.12, 500, 10.9, 0);                       /* edge lines */
-  for (var z = -240; z < 240; z += 6) line(.14, 3, 6.5, z);               /* dashed middle line */
-  line(.1, 5.6, -1.55, 0); line(.1, 5.6, 1.55, 0); line(3.2, .1, 0, 2.8); line(3.2, .1, 0, -2.8);   /* the parking bay */
+  line(.12, 500, 8.94, 0);                                                /* the road's left edge line */
+  line(.12, 244, 2.06, 128); line(.12, 244, 2.06, -128);                  /* the right edge line, open along the lay-by (z -6..6) */
+  for (var z = -246; z < 250; z += 6) line(.14, 3, 5.5, z);               /* dashed line in the middle of the road */
+  line(.1, 5.6, -1.45, 0); line(.1, 5.6, 1.45, 0); line(2.9, .1, 0, 2.8); line(2.9, .1, 0, -2.8);   /* the parking bay */
   /* trees and hills */
   var fol = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 140);
   var trk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.18, .26, 1, 6), new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 }), 140);
   var mtx = new THREE.Matrix4(), q4 = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), cc = new THREE.Color();
   for (i = 0; i < 140; i++) {
-    var side = rnd() < .72 ? -1 : 1, x = side < 0 ? -(9 + rnd() * rnd() * 90) : (17 + rnd() * 80), zz = (rnd() - .5) * 220, s = 1.6 + rnd() * 2.2, hgt = 3 + rnd() * 4;
-    if (Math.abs(zz) < 6 && x < 0 && x > -14) { x -= 12; }
+    var side = rnd() < .72 ? -1 : 1, x = side < 0 ? -(6 + rnd() * rnd() * 90) : (13 + rnd() * 80), zz = (rnd() - .5) * 220, s = 1.6 + rnd() * 2.2, hgt = 3 + rnd() * 4;
+    if (Math.abs(zz) < 9 && x < 0 && x > -12) { x -= 12; }
     pv.set(x, hgt * .5, zz); sv.set(.18 * s, hgt, .18 * s); trk.setMatrixAt(i, mtx.compose(pv, q4, sv));
     pv.set(x, hgt + s * .55, zz); sv.set(s, s * 1.15, s); fol.setMatrixAt(i, mtx.compose(pv, q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sv));
     cc.setHSL(.24 + rnd() * .07, .45 + rnd() * .15, .24 + rnd() * .12); fol.setColorAt(i, cc);
@@ -445,13 +467,15 @@ function buildCar(meta,ab,envMap){
       var t1 = 0; for (i = 1; i < N; i++) t1 += STEP / Math.max(1, VP[i]);
       var TEMPOS = [0.5, 1, 2, 4, 10, 20, 50], spd = 0.5;
       for (i = 0; i < TEMPOS.length; i++) { if (TEMPOS[i] <= 20 && t1 / TEMPOS[i] >= 90) spd = TEMPOS[i]; }
-      var intro = { on: true, t: 0, off: 0, began: false }, I3 = null, lastSpdTxt = '';
+      if (REC) spd = Math.max(.5, t1 / REC.seconds);             /* a video: the flight lasts the chosen number of seconds */
+      var intro = { on: true, t: 0, off: 0, began: false }, I3 = null, lastSpdTxt = '', ZSTART = 19.5, ZOUT = 3.8, zoutT = null;
+      function pitchFor(z) { var zt = Math.max(0, Math.min(1, (z - 15) / 6)); return VPITCH[vi] + 16 * zt * zt * (3 - 2 * zt); }
       var VIEWS = [0, 40, 90, 150], VPITCH = [62, 52, 48, 52], vi = 0, camOff = 0, camPitch = 62;
       var exag = 3, playing = false, d = 0, bear = null, last = null, zoom = 12, ZMIN = 10, ZMAX = 21.5, ZSTEPS = [10, 12, 14, 16, 18, 20, 21.5], carHead = null, lastDone = 0;
       function fixBar() { root.style.setProperty('--wsfly-bar', q('bar').offsetHeight + 'px'); }
-      state.onResize = fixBar; window.addEventListener('resize', state.onResize); fixBar();
+      state.onResize = function () { fixBar(); fitRec(); }; window.addEventListener('resize', state.onResize); fixBar();
       /* the flight slows down gradually when you zoom in: your tempo at zoom 12 and further out, 1x at the closest zoom */
-      function effSpd() { if (spd <= 1) return spd; var t = Math.max(0, Math.min(1, (zoom - 12) / (ZMAX - 12))); return Math.pow(spd, 1 - t); }
+      function effSpd() { if (REC || spd <= 1) return spd; var t = Math.max(0, Math.min(1, (zoom - 12) / (ZMAX - 12))); return Math.pow(spd, 1 - t); }
       function setSpeedLabel() { var e = effSpd(), txt = T.tempo + ': ' + spd + 'x' + (Math.abs(e - spd) > .05 * spd ? ' (' + T.now + ' ' + (e < 10 ? e.toFixed(1) : Math.round(e)) + 'x)' : ''); if (txt !== lastSpdTxt) { lastSpdTxt = txt; q('speed').textContent = txt; } }
       function vwLabel() { q('vw').textContent = T.camera + ': ' + T.views[vi]; }
       function exLabel() { q('ex').textContent = T.terrain + ': ' + exag + 'x'; }
@@ -461,10 +485,10 @@ function buildCar(meta,ab,envMap){
       var map;
       try {
         map = new maplibregl.Map({ container: q('map'), style: 'https://tiles.openfreemap.org/styles/liberty', center: L[0], zoom: 12, pitch: 65, maxPitch: 85, interactive: false,
-          canvasContextAttributes: { antialias: true }, antialias: true, pixelRatio: Math.min(3, Math.max(2, window.devicePixelRatio || 1)), attributionControl: { compact: true } });
+          canvasContextAttributes: { antialias: true, preserveDrawingBuffer: !!REC }, antialias: true, pixelRatio: REC ? 1 : Math.min(3, Math.max(2, window.devicePixelRatio || 1)), attributionControl: { compact: true } });
       } catch (e) { fail(T.noGl); return; }
       state.map = map;
-      try { I3 = createIntro3D(q('map'), carMeta, carBuf); } catch (e) { I3 = null; }   /* no intro scene if the phone cannot make it: the flight still works */
+      try { I3 = createIntro3D(q('map'), carMeta, carBuf, !!REC); } catch (e) { I3 = null; }   /* no intro scene if the phone cannot make it: the flight still works */
       state.i3 = function () { if (I3) { I3.dispose(); I3 = null; } };
       map.on('error', function (e) { var el = q('err'); el.style.display = 'block'; el.textContent = T.mapErr + (e && e.error && e.error.message || e); });
       map.on('load', function () {
@@ -486,11 +510,15 @@ function buildCar(meta,ab,envMap){
         function whenIdle(ms) { return new Promise(function (ok) { var done = false; function fin() { if (!done) { done = true; ok(); } } try { map.once('idle', fin); } catch (e) { } setTimeout(fin, ms); }); }
         /* the map waits under the intro scene in the flight's first view; the intro starts when its tiles are in */
         map.jumpTo({ center: L[0], bearing: bear, pitch: 62, zoom: 12, padding: pad() });
-        carHead = interp(hv, 0);
+        carHead = interp(hv, 0); camPitch = pitchFor(Math.max(ZSTART, zoom));
         if (I3) I3.render(0, endState(), 0, 22, 0);
         whenIdle(6000).then(function () {
           if (state.closed) return;
-          q('msg').textContent = ''; intro.began = true; AU.begin(); fixBar();
+          map.jumpTo({ center: L[0], bearing: (bear + camOff) % 360, pitch: camPitch, zoom: Math.max(ZSTART, zoom), padding: pad() });
+          return whenIdle(4000);
+        }).then(function () {
+          if (state.closed) return;
+          q('msg').textContent = ''; intro.began = true; if (REC) startRec(); AU.begin(); fixBar();
           q('skip').style.display = 'block'; state.raf = requestAnimationFrame(tick);
         });
       });
@@ -501,18 +529,60 @@ function buildCar(meta,ab,envMap){
         else if (t >= 4.15) { a = .0016; var r = ss(7.9, 8.6, t) * (1 - ss(10.1, 10.7, t)); a += .0028 * r; f = 22 + 11 * r; a *= 1 - ss(10.7, 11.8, t); }
         FS.shake = a; FS.shakeF = f;
       }
-      function endState() {                       /* the flight's first view, in the intro scene's terms */
-        var lat = L[0][1], cb = (bear + camOff + 360) % 360, mpp = 78271.5 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom), ph = (cb + 180 - carHead + 720) % 360;
-        return { phi: ph > 180 ? ph - 360 : ph, elev: 90 - camPitch, px: Math.max(48, 4 / mpp) };
+      /* ---------- recording (Studio): the map and the intro scene are drawn into one picture, with the sound, and saved as a video ---------- */
+      function startRec() {
+        var rc = document.createElement('canvas'); rc.width = REC.w; rc.height = REC.h; var rx = rc.getContext('2d');
+        var stream = rc.captureStream(30), at = AU.recordTrack(); if (at) stream.addTrack(at);
+        var mimes = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'], mime = '';
+        for (var k = 0; k < mimes.length; k++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(mimes[k])) { mime = mimes[k]; break; } } catch (e) { } }
+        if (!window.MediaRecorder) { if (REC.onError) REC.onError('This browser cannot record video. Use Chrome or Edge on a computer.'); close(); return; }
+        var rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 7000000, audioBitsPerSecond: 160000 } : {}), chunks = [];
+        var R = state.rec = { rec: rec, rc: rc, rx: rx, chunks: chunks, t0: performance.now(), endAt: null, done: false, cancelled: false, lastP: 0 };
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          if (R.cancelled) return; R.done = true;
+          var base = (rec.mimeType || mime || 'video/webm').split(';')[0], blob = new Blob(chunks, { type: base });
+          if (REC.onDone) { try { REC.onDone(blob, base, /mp4/.test(base) ? 'mp4' : 'webm'); } catch (e) { } }
+          close();
+        };
+        recBar.querySelector('#wsfly-rc').onclick = close;
+        rec.start(1000);
+      }
+      function composeRec(now) {
+        var R = state.rec, W = REC.w, H = REC.h, rx = R.rx, rt = (performance.now() - R.t0) / 1000;
+        rx.globalAlpha = 1; rx.fillStyle = '#dfe9f3'; rx.fillRect(0, 0, W, H);   /* the same colour as behind the map on screen */
+        try { rx.drawImage(map.getCanvas(), 0, 0, W, H); } catch (e) { }
+        if (I3 && I3.canvas) { var op = parseFloat(I3.canvas.style.opacity); if (isNaN(op)) op = 1; if (op > 0) { rx.globalAlpha = op; try { rx.drawImage(I3.canvas, 0, 0, W, H); } catch (e) { } rx.globalAlpha = 1; } }
+        if (REC.title) {                                       /* the title fades in and out during the intro */
+          var a = Math.min(ss(.8, 1.6, rt), 1 - ss(6.2, 7.2, rt));
+          if (a > 0) {
+            var fs = Math.round(W * .07), txt = String(REC.title);
+            rx.font = '700 ' + fs + 'px system-ui, -apple-system, Segoe UI, sans-serif'; while (rx.measureText(txt).width > W * .88 && fs > 20) { fs -= 2; rx.font = '700 ' + fs + 'px system-ui, -apple-system, Segoe UI, sans-serif'; }
+            rx.globalAlpha = a; rx.textAlign = 'center'; rx.textBaseline = 'middle'; rx.shadowColor = 'rgba(0,0,0,.6)'; rx.shadowBlur = fs * .35; rx.fillStyle = '#fff'; rx.fillText(txt, W / 2, H * .13); rx.shadowBlur = 0; rx.globalAlpha = 1;
+          }
+        }
+        var black = 1 - ss(0, .6, rt);                          /* fade in from black, and out at the end */
+        if (R.endAt) { var u = (now - R.endAt) / 1700; black = Math.max(black, Math.min(1, u)); if (u >= 1.05 && !R.stopping) { R.stopping = true; try { R.rec.stop(); } catch (e) { } } }
+        if (black > 0) { rx.globalAlpha = black; rx.fillStyle = '#000'; rx.fillRect(0, 0, W, H); rx.globalAlpha = 1; }
+        if (rt - R.lastP > .25) {
+          R.lastP = rt; var tot = INTRO.END + REC.seconds + 2.5, txt2 = 'Recording ' + Math.floor(rt / 60) + ':' + ('0' + Math.floor(rt % 60)).slice(-2) + ' of about ' + Math.floor(tot / 60) + ':' + ('0' + Math.round(tot % 60) % 60).slice(-2);
+          var el = recBar.querySelector('#wsfly-rt'); if (el) el.textContent = txt2; if (REC.onProgress) REC.onProgress(rt, tot);
+        }
+      }
+      function endState() {                       /* where the intro ends: close on the car on the map (zoom 19.5); the map then zooms out */
+        var zs = Math.max(ZSTART, zoom), lat = L[0][1], cb = (bear + camOff + 360) % 360, mpp = 78271.5 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zs), ph = (cb + 180 - carHead + 720) % 360;
+        return { phi: ph > 180 ? ph - 360 : ph, elev: 90 - pitchFor(zs), px: Math.max(48, 4 / mpp) };
       }
       function frame(dt, now) {
         var p = at(d), k = p[2], es = effSpd();
         FS.clock += dt;
         if (!intro.on) bear = stepCamera(bear, winHead(CUMC, d, 250 * Math.max(1, es)), dt, Math.max(1, Math.sqrt(es / 2)));
         camOff = (camOff + angdiff(camOff, VIEWS[vi]) * (1 - Math.exp(-dt / .7)) + 360) % 360;
-        var zt = Math.max(0, Math.min(1, (zoom - 15) / 6)), tp = VPITCH[vi] + 16 * zt * zt * (3 - 2 * zt);
-        camPitch += (tp - camPitch) * (1 - Math.exp(-dt / .7));
-        var cz = zoom, cp = camPitch, cb = (bear + camOff + 360) % 360;
+        var cz = zoom;
+        if (intro.on) cz = Math.max(ZSTART, zoom);
+        else if (zoutT !== null) { zoutT += dt; var uz = Math.min(1, zoutT / ZOUT), zs = Math.max(ZSTART, zoom); cz = zs + (zoom - zs) * (uz * uz * (3 - 2 * uz)); if (uz >= 1) zoutT = null; }
+        if (intro.on) camPitch = pitchFor(cz); else camPitch += (pitchFor(cz) - camPitch) * (1 - Math.exp(-dt / .7));
+        var cp = camPitch, cb = (bear + camOff + 360) % 360;
         if (intro.on) {                              /* the map waits in the flight's first view; the intro scene is drawn on top and dissolves into it */
           FS.mode = 'intro'; FS.t = intro.t; shakeAt(intro.t);
           if (I3) I3.render(intro.t, endState(), FS.shake, FS.shakeF, FS.clock);
@@ -533,7 +603,7 @@ function buildCar(meta,ab,envMap){
       }
       function endIntro() {
         if (I3) { I3.dispose(); I3 = null; }
-        intro.on = false; FS.t = 0; playing = true; q('skip').style.display = 'none'; q('pos').disabled = false; playLabel();
+        intro.on = false; FS.t = 0; if (zoom < ZSTART) zoutT = 0; playing = true; q('skip').style.display = 'none'; q('pos').disabled = false; playLabel();
       }
       function tick(t) {
         if (state.closed) return;
@@ -543,8 +613,8 @@ function buildCar(meta,ab,envMap){
           if (intro.t >= INTRO.END) endIntro();
         }
         var vNow = speedAt(VP, STEP, d);
-        if (playing) { d += dt * vNow * effSpd(); if (d >= total) { d = total; playing = false; playLabel(); AU.music(false); } }
-        frame(dt, t); state.raf = requestAnimationFrame(tick);
+        if (playing) { d += dt * vNow * effSpd(); if (d >= total) { d = total; playing = false; playLabel(); AU.music(false); if (state.rec && !state.rec.endAt) state.rec.endAt = t; } }
+        frame(dt, t); if (state.rec) composeRec(t); state.raf = requestAnimationFrame(tick);
       }
       q('pos').disabled = true;
       active.dbg = function () { return { introT: intro.t, on: intro.on, d: d, total: total, eff: effSpd(), playing: playing, zoom: zoom, ctx: AU.ctx ? AU.ctx.state : null, bufE: !!AU.bufE, bufM: !!AU.bufM, muted: AU.muted }; };
