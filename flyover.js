@@ -383,6 +383,9 @@ function buildCar(meta,ab,envMap){
         map.addSource('stops', { type: 'geojson', data: { type: 'FeatureCollection', features: D.stops.map(function (s) { return { type: 'Feature', properties: { n: s[2] }, geometry: { type: 'Point', coordinates: [s[0], s[1]] } }; }) } });
         map.addLayer({ id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': 7, 'circle-color': '#2f7be5', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
         map.addLayer(carLayer);
+        /* the credit box starts folded to the small (i) button; it still opens when tapped */
+        var foldAttr = function () { try { var a = root.querySelector('.maplibregl-ctrl-attrib'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } } catch (e) { } };
+        foldAttr(); map.once('idle', foldAttr); setTimeout(foldAttr, 1500);
         bear = interp(hc, 0); IB0 = (interp(hv, 0) + 135) % 360;
         var pad = function () { return { top: Math.round(map.getCanvas().clientHeight * 0.28), bottom: 0, left: 0, right: 0 }; };
         function whenIdle(ms) { return new Promise(function (ok) { var done = false; function fin() { if (!done) { done = true; ok(); } } try { map.once('idle', fin); } catch (e) { } setTimeout(fin, ms); }); }
