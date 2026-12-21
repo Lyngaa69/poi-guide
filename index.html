@@ -193,6 +193,14 @@ main {
 .lochelp li { margin: 8px 0; font-size: 1.05rem; }
 .lochelp b { color: var(--text); }
 .lochelp.pre { border-color: var(--sign); }
+.readylist { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 12px; }
+.readylist > li { border: 1px solid var(--line); border-left: 6px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; line-height: 1.4; }
+.readylist > li.ok { border-left-color: var(--ok); }
+.readylist > li.bad, .readylist > li.warn { border-left-color: var(--warn); }
+.readylist h2 { font-size: 1.05rem; margin: 0; }
+.readylist p { margin: 6px 0 0; }
+.readylist .row { margin-top: 10px; }
+.readylist ol { margin: 8px 0 0; padding-left: 20px; }
 .invitebox { margin: 12px 0; padding: 12px 14px; border: 2px solid var(--sign); border-radius: 12px; background: var(--surface); line-height: 1.4; }
 .invitebox strong { display: block; font-size: 1.05rem; }
 .invitebox p { margin: 8px 0 0; }
@@ -367,6 +375,9 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     <h1>Choose a route</h1>
     <p class="lede">Wayside reads out the stops along your route as you drive past them.</p>
 
+    <div id="inAppBox" class="lochelp hidden" role="alert"></div>
+    <div id="readyBox" class="invitebox hidden"></div>
+
     <div id="resumeBox" class="invitebox hidden">
       <strong>Your guide was in progress</strong>
       <p id="resumeText"></p>
@@ -389,6 +400,16 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
       <div class="row"><button class="btn sign" id="inviteAdd" type="button">Tilføj</button></div>
     </div>
     <p class="status" id="loadStatus" role="status"></p>
+  </section>
+
+  <!-- Get-ready check -->
+  <section id="ready" class="hidden">
+    <button class="linkbtn" id="readyBack" type="button">&larr; Back</button>
+    <h1 id="readyTitle"></h1>
+    <p class="lede" id="readyLede"></p>
+    <ol class="readylist" id="readyList"></ol>
+    <p class="status" id="readySum" role="status"></p>
+    <div class="row"><button class="btn start" id="readyDone" type="button"></button></div>
   </section>
 
   <!-- Ready-made routes -->
@@ -586,6 +607,11 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     </div>
     <p class="hint" id="refreshInfo">Wayside also checks by itself when you come back to it. Changes to routes can take a few minutes to show up here.</p>
 
+    <h3 id="readyMenuH"></h3>
+    <p class="hint" id="readyMenuP"></p>
+    <div class="row" style="margin-top:8px;"><button class="btn small" id="readyMenuBtn" type="button"></button></div>
+    <p class="status" id="readyMenuMsg" role="status"></p>
+
     <h3>Self-test</h3>
     <p class="hint">Checks the voice, the position, the audio files and the map, so you find out at home and not in the car.</p>
     <div class="row" style="margin-top:8px;">
@@ -602,7 +628,7 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     <p class="status" id="infoMsg" role="status"></p>
     <textarea id="infoBox" class="hidden" readonly rows="8" style="width:100%;font-size:13px;margin-top:6px;" aria-label="Information"></textarea>
 
-    <p class="hint" id="versionInfo" style="margin-top:22px;text-align:center;">Wayside v67 (21 Dec 2026)</p>
+    <p class="hint" id="versionInfo" style="margin-top:22px;text-align:center;">Wayside v68 (21 Dec 2026)</p>
     <p class="hint" id="carCredit" style="margin-top:6px;text-align:center;font-size:12px;">Flyover car model: &quot;2009 Mazda Miata MX-5 Roadster&quot; by <a href="https://sketchfab.com/Res1n" target="_blank" rel="noopener">Res1n</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: painted black, roof removed, simplified.</p>
 
   </div>
@@ -697,6 +723,8 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     if (!els.locHelp.classList.contains('hidden')) showLocHelp(lastWhyDenied, true);      // the help texts have markup and are written out in both languages
     if (!els.locPre.classList.contains('hidden')) checkLocationEarly();
     if (typeof renderSelfTest === 'function') renderSelfTest();
+    if (typeof renderReadyHome === 'function') renderReadyHome();
+    if (typeof renderReady === 'function' && !$('ready').classList.contains('hidden')) renderReady();
   }
   document.documentElement.lang = LANG;
   document.title = LANG === 'da' ? 'Wayside – lydguide til vejen' : 'Wayside – audio guide for the road';
@@ -976,8 +1004,10 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     return { pois: list, track: extractTrack(doc), navTrack: extractFull(doc), turns: Nav ? Nav.turnsFromDoc(doc) : null };
   }
 
+  var demoMode = false;
   function loadRoute(parsed, label, opts) {
     opts = opts || {};
+    demoMode = !!opts.demo;
     if (!parsed.pois.length) {
       notify(parsed.track.length ?
         'This route has no stops yet, so there is nothing to read out.' :
@@ -1039,6 +1069,7 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
   function show(which) {
     els.home.classList.toggle('hidden', which !== 'home');
     els.routes.classList.toggle('hidden', which !== 'routes');
+    $('ready').classList.toggle('hidden', which !== 'ready');
     els.guide.classList.toggle('hidden', which !== 'guide');
     window.scrollTo(0, 0);
   }
@@ -1617,6 +1648,7 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
   }
   function hideLocHelp() { els.locHelp.classList.add('hidden'); }
   function checkLocationEarly() {                            // when a route is opened: tell now, not after you have started driving
+    if (demoMode) { els.locPre.classList.add('hidden'); hideLocHelp(); return; }
     if (!('geolocation' in navigator)) return;
     queryLocation().then(function (st) {
       if (st === 'granted') { els.locPre.classList.add('hidden'); hideLocHelp(); return; }
@@ -1771,7 +1803,7 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     if (window.WaysideFlyover) { go(); return; }
     flyLoading = true; els.flyBtn.disabled = true;
     var s = document.createElement('script');
-    s.src = 'flyover.js?v=67'; s.async = true;
+    s.src = 'flyover.js?v=68'; s.async = true;
     s.onload = function () { flyLoading = false; els.flyBtn.disabled = false; go(); };
     s.onerror = function () { flyLoading = false; els.flyBtn.disabled = false; setStatus('The flyover could not be loaded. Check the connection and try again.'); };
     document.head.appendChild(s);
@@ -2602,6 +2634,186 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     renderSelfTest();
   });
   $('selfTestBtn').addEventListener('click', runSelfTest);
+
+  /* ---------- get-ready check for new users (browser, sound, location, a test drive that needs no GPS) ---------- */
+  var RS = { voice: null, loc: null, locMsg: '', locDenied: false };
+  function readyIsDone() { return load('readyDone', '') === '1'; }
+  function readyTried() { return load('readyDemo', '') === '1'; }
+  function copyPageLink(msgEl) {
+    var url = location.href;
+    function done(ok) { msgEl.textContent = ok ? lx('Linket er kopieret. Åbn Safari eller Chrome, og indsæt det i adresselinjen.', 'The link is copied. Open Safari or Chrome and paste it in the address bar.') : lx('Kunne ikke kopiere. Tryk og hold i adresselinjen, hvis du kan se den.', 'Could not copy. Press and hold in the address bar if you can see it.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+    else { var t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { } document.body.removeChild(t); done(ok); }
+  }
+  function renderReadyHome() {
+    var ios = platformOf() === 'ios';
+    var ia = $('inAppBox');
+    if (inAppBrowser()) {
+      ia.innerHTML = '';
+      var st = document.createElement('strong'); st.textContent = lx('Du har åbnet Wayside inde i en anden app', 'You have opened Wayside inside another app'); ia.appendChild(st);
+      var pp = document.createElement('p');
+      pp.textContent = lx('Det ser ud til, at linket er åbnet i Facebook, Messenger eller en anden app. Her virker lyd og placering ofte dårligt, og din invitation bliver gemt det forkerte sted. Åbn Wayside i ' + (ios ? 'Safari' : 'Chrome') + ' i stedet: tryk på de tre prikker eller Del-ikonet, og vælg "' + (ios ? 'Åbn i Safari' : 'Åbn i Chrome') + '".',
+        'It looks like the link was opened in Facebook, Messenger or another app. Sound and location often work badly there, and your invitation is saved in the wrong place. Open Wayside in ' + (ios ? 'Safari' : 'Chrome') + ' instead: tap the three dots or the Share icon and choose "' + (ios ? 'Open in Safari' : 'Open in Chrome') + '".');
+      ia.appendChild(pp);
+      var pm = document.createElement('p'); pm.setAttribute('role', 'status');
+      var r = document.createElement('div'); r.className = 'row'; r.style.marginTop = '10px';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = lx('Kopiér linket', 'Copy the link');
+      b.addEventListener('click', function () { copyPageLink(pm); });
+      r.appendChild(b); ia.appendChild(r);
+      var pn = document.createElement('p'); pn.className = 'hint'; pn.textContent = lx('Finder du ikke knappen, så tryk Kopiér linket, åbn ' + (ios ? 'Safari' : 'Chrome') + ', og indsæt linket i adresselinjen.', 'If you cannot find the button, tap Copy the link, open ' + (ios ? 'Safari' : 'Chrome') + ', and paste the link in the address bar.');
+      ia.appendChild(pn); ia.appendChild(pm);
+      ia.classList.remove('hidden');
+    } else ia.classList.add('hidden');
+    var rb = $('readyBox');
+    if (!readyIsDone() && load('readyHide', '') !== '1') {
+      rb.innerHTML = '';
+      var t = document.createElement('strong'); t.textContent = lx('Ny i Wayside? Gør dig klar på to minutter', 'New to Wayside? Get ready in two minutes'); rb.appendChild(t);
+      var q2 = document.createElement('p'); q2.textContent = lx('Klar-tjekket prøver lyden og placeringen af og lader dig køre en prøvetur, så du ved, at det virker, inden du skal af sted.', 'The get-ready check tests the sound and the location and lets you take a test drive, so you know it works before you set off.');
+      rb.appendChild(q2);
+      var rr = document.createElement('div'); rr.className = 'row'; rr.style.marginTop = '10px';
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'btn start'; go.textContent = lx('Start klar-tjek', 'Start the get-ready check'); go.addEventListener('click', openReady);
+      var hide = document.createElement('button'); hide.type = 'button'; hide.className = 'btn small'; hide.textContent = lx('Skjul', 'Hide');
+      hide.addEventListener('click', function () { save('readyHide', '1'); renderReadyHome(); });
+      rr.appendChild(go); rr.appendChild(hide); rb.appendChild(rr); rb.classList.remove('hidden');
+    } else rb.classList.add('hidden');
+    $('readyMenuH').textContent = lx('Klar-tjek', 'Get-ready check');
+    $('readyMenuP').textContent = lx('Prøver browser, lyd og placering af og lader dig køre en prøvetur uden GPS.', 'Tests the browser, the sound and the location, and lets you take a test drive without GPS.');
+    $('readyMenuBtn').textContent = lx('Åbn klar-tjek', 'Open the get-ready check');
+  }
+  function openReady() {
+    if (running || simTimer) { $('readyMenuMsg').textContent = lx('Stop guiden først.', 'Stop the guide first.'); setStatus(lx('Stop guiden først.', 'Stop the guide first.'), true); return; }
+    $('readyMenuMsg').textContent = '';
+    if (els.drawer.classList.contains('open')) closeMenu();
+    renderReady(); show('ready');
+  }
+  function readyStep(cls, title, body) {
+    var li = document.createElement('li'); li.className = cls;
+    var h = document.createElement('h2'); h.textContent = title; li.appendChild(h);
+    (body || []).forEach(function (n) { if (n) li.appendChild(n); });
+    return li;
+  }
+  function pEl(text, cls) { var p = document.createElement('p'); p.textContent = text; if (cls) p.className = cls; return p; }
+  function btnEl(label, fn, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = label; b.addEventListener('click', fn); return b; }
+  function rowEl(list) { var r = document.createElement('div'); r.className = 'row'; list.forEach(function (b) { r.appendChild(b); }); return r; }
+  function renderReady() {
+    var ios = platformOf() === 'ios', list = $('readyList'); list.innerHTML = '';
+    $('readyBack').textContent = lx('\u2190 Tilbage', '\u2190 Back');
+    $('readyTitle').textContent = lx('Klar-tjek', 'Get-ready check');
+    $('readyLede').textContent = lx('Gør det hjemme, ikke i bilen. Fem trin, cirka to minutter. Intet af det kræver, at du er ude at køre.', 'Do this at home, not in the car. Five steps, about two minutes. None of it needs you to be out driving.');
+    // 1. browser
+    var inApp = inAppBrowser();
+    list.appendChild(readyStep(inApp ? 'bad' : 'ok', lx('1. Rigtig browser', '1. The right browser'), [
+      pEl(inApp ? lx('Du er inde i en anden app. Åbn Wayside i ' + (ios ? 'Safari' : 'Chrome') + ' først (se rammen på forsiden), og kom så tilbage hertil.', 'You are inside another app. Open Wayside in ' + (ios ? 'Safari' : 'Chrome') + ' first (see the box on the front page), and then come back here.')
+        : lx('Det ser rigtigt ud: du bruger en almindelig browser.', 'This looks right: you are using a normal browser.'))
+    ]));
+    // 2. sound
+    var vs = RS.voice, vb = [];
+    if (vs === 'ok') vb.push(pEl(lx('Lyden virker.', 'The sound works.')));
+    else if (vs === 'ask') {
+      vb.push(pEl(lx('Hørte du et bip og en stemme?', 'Did you hear a beep and a voice?')));
+      vb.push(rowEl([btnEl(lx('Ja, jeg hørte det', 'Yes, I heard it'), function () { RS.voice = 'ok'; renderReady(); }), btnEl(lx('Nej, jeg hørte ingenting', 'No, I heard nothing'), function () { RS.voice = 'bad'; renderReady(); })]));
+    } else {
+      if (vs === 'bad') {
+        vb.push(pEl(lx('Prøv det her: slå lydløs fra (iPhone: kontakten i siden må ikke vise orange), skru op for lydstyrken med knapperne på siden af telefonen, og tjek at lyden ikke går til en Bluetooth-enhed, du ikke hører. Tryk så på knappen igen.', 'Try this: turn off silent mode (iPhone: the switch on the side must not show orange), turn the volume up with the buttons on the side of the phone, and check that the sound is not going to a Bluetooth device you cannot hear. Then tap the button again.')));
+      } else vb.push(pEl(lx('Tryk på knappen. Du skal høre et bip og en stemme, der siger en sætning.', 'Tap the button. You should hear a beep and a voice saying a sentence.')));
+      vb.push(rowEl([btnEl(vs === 'playing' ? lx('Afspiller\u2026', 'Playing\u2026') : lx('Afspil prøvelyd', 'Play a test sound'), readyPlaySound)]));
+    }
+    list.appendChild(readyStep(vs === 'ok' ? 'ok' : vs === 'bad' ? 'bad' : 'warn', lx('2. Lyd', '2. Sound'), vb));
+    // 3. location
+    var lb = [];
+    if (RS.loc === 'ok') lb.push(pEl(RS.locMsg));
+    else {
+      lb.push(pEl(RS.loc === 'warn' || RS.loc === 'bad' ? RS.locMsg : lx('Tryk på knappen, og tryk Tillad, når telefonen spørger om din placering' + (ios ? ' (på en iPhone også "Tillad ved brug af appen")' : '') + '.', 'Tap the button, and tap Allow when the phone asks for your location' + (ios ? ' (on an iPhone also "Allow While Using App")' : '') + '.')));
+      if (RS.locDenied) {
+        var ol = document.createElement('ol'); LOC_STEPS[LANG][platformOf()].forEach(function (x) { var i = document.createElement('li'); i.innerHTML = x; ol.appendChild(i); }); lb.push(ol);
+      }
+      lb.push(rowEl([btnEl(RS.loc === 'wait' ? lx('Spørger\u2026', 'Asking\u2026') : RS.loc ? lx('Prøv igen', 'Try again') : lx('Tjek min placering', 'Check my location'), readyLocation)]));
+    }
+    list.appendChild(readyStep(RS.loc === 'ok' ? 'ok' : RS.loc === 'bad' ? 'bad' : 'warn', lx('3. Placering (GPS)', '3. Location (GPS)'), lb));
+    // 4. screen and battery
+    var wl = 'wakeLock' in navigator;
+    list.appendChild(readyStep(wl ? 'ok' : 'warn', lx('4. Skærm og strøm', '4. Screen and battery'), [
+      pEl(wl ? lx('Wayside holder skærmen tændt, mens guiden kører.', 'Wayside keeps the screen on while the guide runs.') : lx('Din browser kan ikke holde skærmen tændt af sig selv. Slå automatisk lås fra i telefonens indstillinger, inden du kører.', 'Your browser cannot keep the screen on by itself. Turn off auto-lock in the phone settings before you drive.')),
+      pEl(lx('Sæt telefonen i opladeren i bilen: skærm og GPS bruger meget strøm. Slå strømsparetilstand (iPhone) eller batterisparer (Android) fra, for den kan gøre, at guiden stopper.', 'Plug the phone into the charger in the car: the screen and GPS use a lot of power. Turn off Low Power mode (iPhone) or battery saver (Android), as it can make the guide stop.'))
+    ]));
+    // 5. test drive
+    var tried = readyTried();
+    list.appendChild(readyStep(tried ? 'ok' : 'warn', lx('5. Prøvekørsel', '5. Test drive'), [
+      pEl(tried ? lx('Du har prøvet en prøvekørsel. Du kan køre den igen.', 'You have taken a test drive. You can take it again.') : lx('En lille virtuel bil kører en kort rute, og Wayside læser tre prøvestop op med telefonens stemme. Det kræver hverken GPS eller at du er ude at køre. Tryk Tilbage bagefter for at komme hertil igen.', 'A small virtual car drives a short route, and Wayside reads out three test stops with the phone voice. It needs neither GPS nor that you are out driving. Tap Back afterwards to return here.')),
+      rowEl([btnEl(lx('Start prøvekørsel', 'Start the test drive'), startDemo, 'start')])
+    ]));
+    var allOk = !inApp && RS.voice === 'ok' && RS.loc === 'ok';
+    $('readySum').className = 'status' + (allOk ? '' : '');
+    $('readySum').textContent = allOk ? lx('Det ser godt ud: browser, lyd og placering virker.', 'It looks good: the browser, sound and location work.') : lx('Nogle trin mangler endnu. Gå dem igennem fra oven og ned.', 'Some steps are not done yet. Go through them from the top down.');
+    $('readyDone').textContent = lx('Færdig', 'Done');
+  }
+  function readyPlaySound() {                       // inside the tap: a beep, and the phone voice speaks a sentence
+    RS.voice = 'playing'; renderReady();
+    try { unlockAudio(); unlockSpeech(); } catch (e) { }
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { var c = new AC(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = 0.25; o.connect(g); g.connect(c.destination); if (c.resume) c.resume(); o.start(); o.stop(c.currentTime + 0.35); setTimeout(function () { try { c.close(); } catch (e) { } }, 1200); }
+    } catch (e) { }
+    var finished = false;
+    function finish(ok) { if (finished) return; finished = true; RS.voice = ok ? 'ask' : 'bad'; renderReady(); }
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') { setTimeout(function () { finish(true); }, 600); return; }
+    setTimeout(function () {
+      try {
+        var v = currentVoice(), dk = voiceIsDanish(), u = new SpeechSynthesisUtterance(dk ? 'Hej! Hører du mig? Så virker lyden til turen.' : 'Hello! Can you hear me? Then the sound works for the trip.');
+        u.lang = (v && v.lang) || (dk ? 'da-DK' : 'en-GB'); if (v) u.voice = v;
+        u.onend = function () { finish(true); }; u.onerror = function () { finish(true); };
+        try { window.speechSynthesis.cancel(); } catch (e) { }
+        window.speechSynthesis.speak(u);
+      } catch (e) { finish(true); }
+    }, 450);
+    setTimeout(function () { finish(true); }, 7000);
+  }
+  function readyLocation() {
+    if (!('geolocation' in navigator)) { RS.loc = 'bad'; RS.locMsg = lx('Din browser har ingen adgang til GPS.', 'Your browser has no access to GPS.'); renderReady(); return; }
+    RS.loc = 'wait'; RS.locDenied = false; renderReady();
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var acc = Math.round(pos.coords.accuracy || 0);
+      RS.loc = 'ok'; RS.locMsg = lx('Placering virker (nøjagtighed cirka ' + acc + ' m). Indendørs er 20 til 100 m normalt. Udenfor er den bedre.', 'Location works (accuracy about ' + acc + ' m). Indoors 20 to 100 m is normal. Outside it is better.'); renderReady();
+    }, function (err) {
+      if (err && err.code === 1) { RS.loc = 'bad'; RS.locDenied = true; RS.locMsg = lx('Telefonen har sagt nej til placering for Wayside. Sådan retter du det:', 'The phone has said no to location for Wayside. Here is how to fix it:'); }
+      else { RS.loc = 'warn'; RS.locMsg = lx('Placering er tilladt, men telefonen har ikke fundet dig endnu. Gå hen til et vindue eller ud under åben himmel, og prøv igen. Du kan godt gå videre: den rigtige GPS-prøve er, at et stop bliver læst op, når du kommer til samlingsstedet.', 'Location is allowed, but the phone has not found you yet. Go to a window or outside under open sky and try again. You can carry on: the real GPS test is that a stop is read out when you arrive at the meeting place.'); }
+      renderReady();
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+  }
+  function demoGpx() {                                // a short made-up road with one bend: 3 stops, no GPS needed
+    var dk = voiceIsDanish(), lat0 = 56.1629, lon0 = 10.2039, mLat = 111320, mLon = 111320 * Math.cos(lat0 * Math.PI / 180), pts = [], i, a;
+    function P(x, y) { return [lat0 + y / mLat, lon0 + x / mLon]; }
+    for (i = 0; i <= 10; i++) pts.push(P(0, i * 25));                                         // 250 m north
+    for (a = 1; a <= 8; a++) pts.push(P(40 - 40 * Math.cos(a * Math.PI / 16), 250 + 40 * Math.sin(a * Math.PI / 16)));   // a right-hand bend
+    for (i = 1; i <= 16; i++) pts.push(P(40 + i * 25, 290));                                  // 400 m east
+    var stops = dk ? [
+      [P(0, 100), 'Prøvestop 1', 'Hører du mig, så virker lyden. Wayside læser et stop op, når du kører forbi det.'],
+      [P(40 + 150, 290), 'Prøvestop 2', 'Her læses det andet stop op, mens bilen kører. I virkeligheden kører du selv, og telefonens GPS fortæller, hvor du er.'],
+      [P(40 + 400, 290), 'Prøvestop 3', 'Det var det. Din telefon er klar til turen. Tryk på Stop guide, og gå tilbage.']
+    ] : [
+      [P(0, 100), 'Test stop 1', 'If you can hear me, the sound works. Wayside reads out a stop when you drive past it.'],
+      [P(40 + 150, 290), 'Test stop 2', 'Here the second stop is read out while the car drives. In real life you drive yourself, and the GPS in the phone tells where you are.'],
+      [P(40 + 400, 290), 'Test stop 3', 'That is it. Your phone is ready for the trip. Tap Stop guide and go back.']
+    ];
+    function x(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+    return '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Wayside">' +
+      stops.map(function (w) { return '<wpt lat="' + w[0][0].toFixed(6) + '" lon="' + w[0][1].toFixed(6) + '"><name>' + x(w[1]) + '</name><desc>' + x(w[2]) + '</desc><extensions><radius>60</radius></extensions></wpt>'; }).join('') +
+      '<trk><trkseg>' + pts.map(function (q) { return '<trkpt lat="' + q[0].toFixed(6) + '" lon="' + q[1].toFixed(6) + '"/>'; }).join('') + '</trkseg></trk></gpx>';
+  }
+  function startDemo() {                              // inside the tap, so the phone allows sound
+    var parsed;
+    try { parsed = parseGpx(demoGpx()); } catch (e) { setStatus('The test drive could not be made.', true); return; }
+    save('readyDemo', '1');
+    loadRoute(parsed, lx('Prøvekørsel', 'Test drive'), { radius: 60, adaptive: false, demo: true });
+    current = null;
+    startSim();
+  }
+  els.backBtn.addEventListener('click', function () { if (demoMode) { demoMode = false; openReady(); } });
+  $('readyBack').addEventListener('click', function () { show('home'); });
+  $('readyDone').addEventListener('click', function () { save('readyDone', '1'); renderReadyHome(); show('home'); });
+  $('readyMenuBtn').addEventListener('click', openReady);
+  renderReadyHome();
+
   function buildInfo() {
     var tr = function (s) { return s; };                              // the information is always written in English, so whoever helps can read it
     var mark = { ok: '[ok] ', warn: '[!] ', bad: '[x] ' }, lines = [];

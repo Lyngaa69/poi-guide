@@ -161,6 +161,16 @@ details.tips li { margin-bottom: 4px; }
 .savebar { position: sticky; bottom: 0; z-index: 40; margin-top: 18px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .savebar .count { flex: 1 1 160px; color: var(--muted); }
 .addrow { display: flex; gap: 8px; margin-top: 12px; }
+.bulkrow { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+.bulkrow input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--sign); flex: none; }
+.bulkrow input[type=text] { flex: 1; min-width: 0; }
+.bulkrow .dup { color: var(--warn); font-size: 0.85rem; flex: none; }
+.sendrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.sendrow .nm { font-weight: 700; flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.sendrow .st { font-size: 0.85rem; color: var(--muted); flex: 1 1 100%; }
+.sendrow .st.ok { color: var(--ok); } .sendrow .st.wait { color: var(--warn); }
+.sendrow label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; color: var(--muted); }
+.sendrow label input { width: 20px; height: 20px; accent-color: var(--sign); }
 .addrow input { flex: 1; min-width: 0; }
 </style>
 </head>
@@ -201,6 +211,38 @@ details.tips li { margin-bottom: 4px; }
       <div class="addrow"><input type="text" id="newPerson" placeholder="Name of a new person" aria-label="Name of a new person" autocomplete="off"><button class="btn" id="addPerson" type="button">Add</button></div>
     </div>
 
+    <div class="card" id="bulkCard">
+      <h2>Add many people from a list</h2>
+      <p class="hint" style="margin-top:0;">For a Facebook event: open the guest list on a computer, select the names, copy them (Ctrl+C), and paste them here. Words such as &ldquo;Going&rdquo; and &ldquo;Interested&rdquo; are removed. You see the list and can correct it before anything is added.</p>
+      <textarea id="bulkText" rows="7" placeholder="Paste the names here, one per line" aria-label="Names to add" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:10px;"><button class="btn" id="bulkRead" type="button">Read the list</button></div>
+      <div id="bulkPreview" class="hidden">
+        <p class="sub" id="bulkCount" style="margin:14px 0 0;font-weight:600;"></p>
+        <div id="bulkRows"></div>
+        <p class="sub" style="margin:14px 0 0;font-weight:600;">Give them access to</p>
+        <div class="chips" id="bulkAccess"></div>
+        <p class="hint" id="bulkNoAccess"></p>
+        <div class="row" style="margin-top:12px;"><button class="btn sign" id="bulkAdd" type="button">Add</button><button class="btn" id="bulkCancel" type="button">Cancel</button></div>
+      </div>
+      <p class="status" id="bulkMsg" role="status"></p>
+    </div>
+
+    <div class="card hidden" id="sendCard">
+      <h2>Send the links in Messenger</h2>
+      <p class="hint" style="margin-top:0;">First press <b>Save and publish</b> and wait until a name says &ldquo;Ready&rdquo;. Then tap <b>Copy message</b> for a name, switch to Messenger, find the person, paste, and send. Come back here for the next name. A tick shows who has had their message. The message tells them to open the link in the browser, not inside Facebook, and to do the get-ready check at home.</p>
+      <div class="row" style="margin-top:10px;">
+        <select id="sendScope" aria-label="Who to show" style="width:auto;min-height:40px;flex:1 1 200px;"><option value="batch">The people from the last list</option><option value="all">Everyone</option></select>
+        <label class="check" style="margin:0;"><input type="checkbox" id="sendOnlyOpen"><span>Only those not sent yet</span></label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <a class="btn small" id="sendMessenger" href="https://www.messenger.com/" target="_blank" rel="noopener">Open Messenger</a>
+        <button class="btn small" id="sendTable" type="button">Copy as table (Excel)</button>
+        <button class="btn small" id="sendClear" type="button">Clear the ticks</button>
+      </div>
+      <div id="sendList"></div>
+      <p class="status" id="sendMsg" role="status"></p>
+    </div>
+
     <div class="card">
       <h2>Groups (<span id="groupCount">0</span>)</h2>
       <p class="hint" style="margin-top:0;">A group is a set of routes, for example a weekend. Put a person in a group and they get all its routes, including routes you add later.</p>
@@ -219,7 +261,7 @@ details.tips li { margin-bottom: 4px; }
       <button class="btn sign" id="saveBtn" type="button" disabled>Save and publish</button>
     </div>
   </section>
-  <p class="hint" style="margin-top:28px;text-align:center;">People v67 (21 Dec 2026)</p>
+  <p class="hint" style="margin-top:28px;text-align:center;">People v68 (21 Dec 2026)</p>
 </main>
 
 <script src="access.js"></script>
@@ -287,6 +329,7 @@ details.tips li { margin-bottom: 4px; }
         '2. Tap Check location now, and tap Allow when the phone asks for your location. Wayside shows the steps if location is switched off.\n' +
         '3. Turn off silent mode and turn up the volume. Wayside plays at media volume.\n' +
         '4. If you want it on the home screen, add it there afterwards. Then type the code ' + code + ' under Menu > Enter invitation code, because an app on the home screen has its own storage.\n\n' +
+        'Tip: tap "Get-ready check" on the front page (or in the Menu) and follow the steps. It tests sound, location and a test drive, so you find out at home.\n\n' +
         'The link is personal, so do not pass it on. You can change the language under Menu (Language / Sprog).';
     }
     return 'Hej ' + p.name + '! Her er dit personlige link til Wayside, en lydguide til bilture:\n\n' + link +
@@ -295,6 +338,7 @@ details.tips li { margin-bottom: 4px; }
       '2. Tryk Tjek placering nu, og tryk Tillad, når telefonen spørger om din placering. Wayside viser trinene, hvis placering er slået fra.\n' +
       '3. Slå lydløs fra, og skru op for lyden. Wayside spiller med medielydstyrken.\n' +
       '4. Vil du have det på hjemmeskærmen, så tilføj det dér bagefter. Skriv så koden ' + code + ' under Menu > Indtast invitationskode (på engelsk: Enter invitation code), for en app på hjemmeskærmen har sit eget lager.\n\n' +
+      'Tip: tryk på "Klar-tjek" på forsiden (eller i menuen), og følg trinene. Det prøver lyd, placering og en prøvekørsel, så du finder ud af det hjemme.\n\n' +
       'Linket er personligt, så del det ikke videre. Sproget kan skiftes under Menu (Language / Sprog).';
   }
   function copyText(text, done) {
@@ -320,7 +364,7 @@ details.tips li { margin-bottom: 4px; }
       .then(function (r) { live[code] = r.ok ? 'live' : 'waiting'; })
       .catch(function () { live[code] = 'waiting'; })
       .then(function () {
-        refreshBox(code);
+        refreshBox(code); renderSend();
         clearTimeout(timers[code]);
         if (live[code] === 'waiting') {
           tries[code] = (auto ? (tries[code] || 0) : 0) + 1;
@@ -456,7 +500,170 @@ details.tips li { margin-bottom: 4px; }
     });
     if (!model.routes.length) rbox.appendChild(el('p', 'hint', 'No invite-only routes yet. Change a route to "Invite only" on the route list in Studio.'));
     startChecks();
+    renderBulkAccess(); renderSend();
   }
+
+
+  /* ---------- add many people from a list (for example the guests of a Facebook event) ---------- */
+  var JUNK = ['going', 'interested', 'invited', 'not going', "can't go", 'cant go', 'maybe', 'host', 'hosts', 'co-host', 'co-hosts', 'organizer', 'organiser', 'creator', 'admin', 'friend', 'friends',
+    'add friend', 'message', 'send message', 'see all', 'see more', 'view all', 'invite', 'follow', 'following', 'like', 'guests', 'responded', 'everyone', 'all', 'you', 'not invited', 'went', 'online',
+    'gået', 'deltager', 'deltagere', 'interesseret', 'interesserede', 'inviteret', 'inviterede', 'måske', 'kan ikke deltage', 'værter', 'vært', 'medvært', 'ven', 'venner', 'tilføj ven', 'send besked',
+    'se alle', 'se mere', 'invitér', 'inviter', 'følg', 'følger', 'synes godt om', 'gæster', 'besvaret', 'alle', 'dig', 'du', 'ikke inviteret', 'tilmeldt', 'afmeldt'];
+  function parseNames(text) {
+    var out = [], seen = {};
+    String(text || '').replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, '').split(/\r?\n/).forEach(function (line) {
+      line.split(/[;,\t]|\s[\u00b7\u2022|]\s/).forEach(function (part) {
+        var s = part.replace(/^\s*(?:[-*\u2022\u00b7]|\d+[.)])\s+/, '').replace(/^["'\u201c\u201e]+|["'\u201d]+$/g, '').replace(/\s+/g, ' ').trim();
+        if (s.length < 2 || s.length > 60) return;
+        if (!/\p{L}/u.test(s)) return;
+        var low = s.toLowerCase();
+        if (JUNK.indexOf(low) !== -1) return;
+        if (/^\d/.test(s) || /https?:\/\//i.test(s)) return;
+        if (/(mutual|fælles)\s+(friends?|venner?)/i.test(s) || /^(going|interested|invited|gået|interesseret|inviteret|deltager|maybe|måske)\b/i.test(s)) return;
+        if (seen[low]) return; seen[low] = true; out.push(s);
+      });
+    });
+    return out;
+  }
+  var bulk = [], batch = [], sent = {};
+  try { batch = JSON.parse(localStorage.getItem('wp:batch') || '[]') || []; sent = JSON.parse(localStorage.getItem('wp:sent') || '{}') || {}; } catch (e) { batch = []; sent = {}; }
+  function persist() { try { localStorage.setItem('wp:batch', JSON.stringify(batch)); localStorage.setItem('wp:sent', JSON.stringify(sent)); } catch (e) { } }
+  function bulkMsg(t, bad) { var m = $('bulkMsg'); m.className = 'status' + (bad ? ' bad' : ''); m.textContent = t || ''; }
+  function renderBulkAccess() {
+    var box = $('bulkAccess'); if (!box) return;
+    var keepG = {}, keepR = {};
+    [].forEach.call(box.querySelectorAll('input'), function (c) { if (c.checked) (c.dataset.kind === 'g' ? keepG : keepR)[c.dataset.id] = true; });
+    box.innerHTML = '';
+    function add(kind, id, label) {
+      var l = el('label'), c = el('input'); c.type = 'checkbox'; c.dataset.kind = kind; c.dataset.id = id; c.checked = !!(kind === 'g' ? keepG : keepR)[id];
+      c.addEventListener('change', updateNoAccess); l.appendChild(c); l.appendChild(el('span', null, (kind === 'g' ? 'Group: ' : 'Route: ') + label)); box.appendChild(l);
+    }
+    model.groups.forEach(function (g) { add('g', g.id, g.name); });
+    inviteRoutes().forEach(function (r) { add('r', r.rid, r.navn); });
+    updateNoAccess();
+  }
+  function bulkAccess() {
+    var g = [], r = [];
+    [].forEach.call($('bulkAccess').querySelectorAll('input'), function (c) { if (c.checked) (c.dataset.kind === 'g' ? g : r).push(c.dataset.id); });
+    return { groups: g, routes: r };
+  }
+  function updateNoAccess() {
+    var a = bulkAccess(), none = !a.groups.length && !a.routes.length, has = $('bulkAccess').children.length;
+    $('bulkNoAccess').textContent = !has ? 'There are no groups or invite-only routes yet. You can add the people now and give them access later.' : none ? 'Nothing is ticked, so they will not be able to open any route yet. You can tick a group or a route here, or later on each person.' : '';
+  }
+  function existingNames() { var m = {}; model.people.forEach(function (p) { m[String(p.name || '').trim().toLowerCase()] = true; }); return m; }
+  function renderBulk() {
+    var box = $('bulkRows'); box.innerHTML = '';
+    bulk.forEach(function (b) {
+      var row = el('div', 'bulkrow'), c = el('input'); c.type = 'checkbox'; c.checked = b.on; c.setAttribute('aria-label', 'Add ' + b.name);
+      c.addEventListener('change', function () { b.on = c.checked; countBulk(); });
+      var t = el('input'); t.type = 'text'; t.value = b.name; t.setAttribute('aria-label', 'Name');
+      t.addEventListener('input', function () { b.name = t.value; });
+      row.appendChild(c); row.appendChild(t); if (b.dup) row.appendChild(el('span', 'dup', 'already in the list'));
+      box.appendChild(row);
+    });
+    countBulk();
+  }
+  function countBulk() {
+    var n = bulk.filter(function (b) { return b.on && b.name.trim(); }).length;
+    $('bulkCount').textContent = bulk.length + (bulk.length === 1 ? ' name found' : ' names found') + '. ' + n + (n === 1 ? ' will be added.' : ' will be added.') + ' Untick a name to leave it out, or correct it.';
+    $('bulkAdd').textContent = n ? 'Add ' + n + (n === 1 ? ' person' : ' people') : 'Add';
+    $('bulkAdd').disabled = !n;
+  }
+  $('bulkRead').addEventListener('click', function () {
+    var names = parseNames($('bulkText').value), have = existingNames();
+    if (!names.length) { $('bulkPreview').classList.add('hidden'); bulkMsg('No names found. Paste the names first, one per line.', true); return; }
+    bulk = names.map(function (n) { var d = !!have[n.toLowerCase()]; return { name: n, on: !d, dup: d }; });
+    bulkMsg(''); renderBulkAccess(); renderBulk(); $('bulkPreview').classList.remove('hidden');
+  });
+  $('bulkCancel').addEventListener('click', function () { bulk = []; $('bulkPreview').classList.add('hidden'); bulkMsg(''); });
+  $('bulkAdd').addEventListener('click', function () {
+    var a = bulkAccess(), have = existingNames(), added = [], today = new Date().toISOString().slice(0, 10), skipped = 0;
+    bulk.forEach(function (b) {
+      var n = b.name.replace(/\s+/g, ' ').trim(); if (!b.on || !n) return;
+      if (have[n.toLowerCase()]) { skipped++; return; } have[n.toLowerCase()] = true;
+      var p = { id: uid('p'), name: n, code: A.newCode(), groups: a.groups.slice(), routes: a.routes.slice(), created: today, _new: true };
+      model.people.push(p); added.push(p.code);
+    });
+    if (!added.length) { bulkMsg('No one was added.', true); return; }
+    batch = added; persist(); bulk = []; $('bulkPreview').classList.add('hidden'); $('bulkText').value = '';
+    mark(); render();
+    bulkMsg(added.length + (added.length === 1 ? ' person' : ' people') + ' added' + (skipped ? ' (' + skipped + ' left out as the same name appeared twice)' : '') + '. Now press Save and publish at the bottom. The list for Messenger appears below once the links are online.');
+    try { $('sendCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { }
+  });
+
+  /* ---------- the Messenger list ---------- */
+  function firstName(p) { return String(p.name || '').trim().split(/\s+/)[0] || ''; }
+  function messengerMessage(p, lang) {                  // short, for a chat: the link, and the three things that make it work
+    var link = A.linkFor(p.code), fn = firstName(p);
+    if (lang === 'en') {
+      return 'Hi ' + fn + '! Here is your personal link to Wayside, the audio guide for our drive:\n\n' + link +
+        '\n\nPlease do this at home, it takes two minutes:\n' +
+        '1. Open the link in Safari (iPhone) or Chrome (Android). If it opens inside Facebook or Messenger, tap the three dots or the Share icon and choose "Open in Safari" or "Open in Chrome".\n' +
+        '2. Tap "Get-ready check" and follow the steps: sound, location and a test drive.\n' +
+        '3. Turn off silent mode and turn up the volume.\n\n' +
+        'The link is personal, so please do not pass it on. See you at the meeting place!';
+    }
+    return 'Hej ' + fn + '! Her er dit personlige link til Wayside, lydguiden til vores tur:\n\n' + link +
+      '\n\nGør det gerne hjemmefra, det tager to minutter:\n' +
+      '1. Åbn linket i Safari (iPhone) eller Chrome (Android). Åbner det inde i Facebook eller Messenger, så tryk på de tre prikker eller Del-ikonet og vælg "Åbn i Safari" eller "Åbn i Chrome".\n' +
+      '2. Tryk på "Klar-tjek", og følg trinene: lyd, placering og en prøvekørsel.\n' +
+      '3. Slå lydløs fra, og skru op for lyden.\n\n' +
+      'Linket er personligt, så del det ikke videre. Vi ses på samlingsstedet!';
+  }
+  var sendNote = '', sendBad = false;
+  function sendList() {
+    var scope = $('sendScope').value, onlyOpen = $('sendOnlyOpen').checked;
+    return model.people.filter(function (p) { return (scope === 'all' || batch.indexOf(p.code) !== -1) && !(onlyOpen && sent[p.code]); });
+  }
+  function renderSend() {
+    var card = $('sendCard'); if (!card || !model) return;
+    if (!model.people.length) { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    var sc = $('sendScope'), hasBatch = model.people.some(function (p) { return batch.indexOf(p.code) !== -1; });
+    sc.options[0].disabled = !hasBatch;
+    if (!hasBatch && sc.value === 'batch') sc.value = 'all';
+    var box = $('sendList'); box.innerHTML = '';
+    var list = sendList();
+    list.forEach(function (p) {
+      var row = el('div', 'sendrow'), nm = el('span', 'nm', p.name);
+      var state = p._new ? 'new' : (live[p.code] || 'checking');
+      var st = el('span', 'st' + (state === 'live' || state === 'forced' ? ' ok' : ' wait'),
+        state === 'new' ? 'Not saved yet. Press Save and publish.' : state === 'live' ? 'Ready: the link is online.' : state === 'forced' ? 'Not confirmed online.' : state === 'checking' ? 'Checking whether the link is online\u2026' : 'Waiting for the site to update (1 to 3 minutes)\u2026');
+      var tick = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!sent[p.code]; cb.setAttribute('aria-label', 'Sent to ' + p.name);
+      cb.addEventListener('change', function () { if (cb.checked) sent[p.code] = true; else delete sent[p.code]; persist(); renderSend(); });
+      tick.appendChild(cb); tick.appendChild(el('span', null, 'Sent'));
+      function copy(label, text, note) {
+        var b = el('button', 'btn small', label); b.type = 'button'; b.disabled = state === 'new';
+        b.addEventListener('click', function () {
+          copyText(text(), function (ok) {
+            if (!ok) { sendNote = 'Copy failed. Try the person\u2019s own box further up.'; sendBad = true; renderSend(); return; }
+            sent[p.code] = true; persist();
+            sendNote = note + ' for ' + p.name + (state === 'live' || state === 'forced' ? '. Paste it in Messenger.' : '. The link is not confirmed online yet, so wait a minute before you send it.'); sendBad = false;
+            renderSend();
+          });
+        });
+        return b;
+      }
+      row.appendChild(nm); row.appendChild(tick);
+      row.appendChild(copy('Copy message', function () { return messengerMessage(p); }, 'Message copied'));
+      row.appendChild(copy('English', function () { return messengerMessage(p, 'en'); }, 'English message copied'));
+      row.appendChild(copy('Copy link', function () { return A.linkFor(p.code); }, 'Link copied'));
+      row.appendChild(st);
+      box.appendChild(row);
+    });
+    var open = list.filter(function (p) { return !sent[p.code]; }).length;
+    $('sendMsg').className = 'status' + (sendBad ? ' bad' : '');
+    $('sendMsg').textContent = sendNote || (list.length ? list.length + (list.length === 1 ? ' person' : ' people') + ' shown, ' + open + ' not sent yet.' : 'No one to show.');
+  }
+  $('sendScope').addEventListener('change', function () { sendNote = ''; renderSend(); });
+  $('sendOnlyOpen').addEventListener('change', function () { sendNote = ''; renderSend(); });
+  $('sendClear').addEventListener('click', function () { sent = {}; persist(); sendNote = ''; renderSend(); });
+  $('sendTable').addEventListener('click', function () {
+    var rows = sendList().filter(function (p) { return !p._new; }).map(function (p) { return [p.name, A.linkFor(p.code), A.prettyCode(p.code)].join('\t'); });
+    if (!rows.length) { sendNote = 'Nothing to copy yet. Save first.'; sendBad = true; renderSend(); return; }
+    copyText('Name\tLink\tCode\n' + rows.join('\n'), function (ok) { sendNote = ok ? 'Table copied (' + rows.length + ' rows). Paste it into Excel.' : 'Copy failed.'; sendBad = !ok; renderSend(); });
+  });
 
   /* ---------- changes ---------- */
   $('addPerson').addEventListener('click', function () {
