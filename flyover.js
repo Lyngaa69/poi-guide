@@ -125,6 +125,8 @@
       REC.w = REC.w || 1080; REC.h = REC.h || 1920; REC.seconds = REC.seconds || 30;
       root.className = 'rec'; recBd = document.createElement('div'); recBd.id = 'wsfly-bd'; document.body.appendChild(recBd);
       recBar = document.createElement('div'); recBar.id = 'wsfly-rb'; recBar.innerHTML = '<span id="wsfly-rt"></span><button type="button" id="wsfly-rc">Cancel</button>'; document.body.appendChild(recBar);
+      recBar.querySelector('#wsfly-rc').addEventListener('click', function () { close(); });
+      recBar.querySelector('#wsfly-rt').textContent = 'Getting ready \u2026';
     }
     function fitRec() {
       if (!REC) return; var s = Math.min((window.innerWidth - 24) / REC.w, (window.innerHeight - 72) / REC.h, 1);
@@ -518,9 +520,10 @@ function buildCar(meta,ab,envMap){
           return whenIdle(4000);
         }).then(function () {
           if (state.closed) return;
-          q('msg').textContent = ''; intro.began = true; if (REC) startRec(); AU.begin(); fixBar();
+          q('msg').textContent = ''; intro.began = true; if (REC) { startRec(); if (state.closed) return; } AU.begin(); fixBar();
+          if (state.closed) return;
           q('skip').style.display = 'block'; state.raf = requestAnimationFrame(tick);
-        });
+        }).catch(function (e) { if (state.closed) return; if (REC) recFail('Could not start the flyover (' + (e && e.message || e) + ').'); else fail(T.libErr); });
       });
 
       function shakeAt(t) {                       /* the car trembles when the engine runs */
@@ -530,23 +533,44 @@ function buildCar(meta,ab,envMap){
         FS.shake = a; FS.shakeF = f;
       }
       /* ---------- recording (Studio): the map and the intro scene are drawn into one picture, with the sound, and saved as a video ---------- */
+      function recFail(text) { if (state.closed) return; try { if (REC.onError) REC.onError(text); } catch (e) { } close(); }
       function startRec() {
-        var rc = document.createElement('canvas'); rc.width = REC.w; rc.height = REC.h; var rx = rc.getContext('2d');
-        var stream = rc.captureStream(30), at = AU.recordTrack(); if (at) stream.addTrack(at);
-        var mimes = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'], mime = '';
-        for (var k = 0; k < mimes.length; k++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(mimes[k])) { mime = mimes[k]; break; } } catch (e) { } }
-        if (!window.MediaRecorder) { if (REC.onError) REC.onError('This browser cannot record video. Use Chrome or Edge on a computer.'); close(); return; }
-        var rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 7000000, audioBitsPerSecond: 160000 } : {}), chunks = [];
-        var R = state.rec = { rec: rec, rc: rc, rx: rx, chunks: chunks, t0: performance.now(), endAt: null, done: false, cancelled: false, lastP: 0 };
+        var rc, rx, stream, at = null, step = 'canvas';
+        try {
+          if (!window.MediaRecorder) { recFail('This browser cannot record video. Use Chrome or Edge on a computer.'); return; }
+          rc = document.createElement('canvas'); rc.width = REC.w; rc.height = REC.h; rx = rc.getContext('2d');
+          step = 'capture'; if (!rc.captureStream) { recFail('This browser cannot capture video from a canvas. Use Chrome or Edge on a computer.'); return; }
+          stream = rc.captureStream(30);
+          step = 'sound'; try { at = AU.recordTrack(); if (at) stream.addTrack(at); } catch (e) { at = null; }
+        } catch (e) { recFail('Could not start the recording (' + step + '): ' + (e && e.message || e)); return; }
+        var mimes = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'], tries = [];
+        for (var k = 0; k < mimes.length; k++) { try { if (MediaRecorder.isTypeSupported(mimes[k])) tries.push(mimes[k]); } catch (e) { } }
+        tries.push('');                                      /* last: let the browser choose */
+        var rec = null, mime = '', lastErr = null, withSound = !!at;
+        function make(strm) {
+          for (var j = 0; j < tries.length && !rec; j++) {
+            var o = tries[j] ? { mimeType: tries[j], videoBitsPerSecond: 7000000, audioBitsPerSecond: 160000 } : {};
+            try { rec = new MediaRecorder(strm, o); mime = tries[j]; } catch (e) { lastErr = e; rec = null; }
+            if (!rec && tries[j]) { try { rec = new MediaRecorder(strm, { mimeType: tries[j] }); mime = tries[j]; } catch (e2) { lastErr = e2; rec = null; } }
+          }
+        }
+        make(stream);
+        if (!rec && at) {                                    /* some phones refuse the sound track: record without sound rather than not at all */
+          try { var vs = new MediaStream(stream.getVideoTracks()); withSound = false; make(vs); } catch (e) { lastErr = e; }
+        }
+        if (!rec) { recFail('This browser could not start the video recorder' + (lastErr ? ' (' + (lastErr.message || lastErr) + ')' : '') + '.'); return; }
+        var chunks = [];
+        var R = state.rec = { rec: rec, rc: rc, rx: rx, chunks: chunks, t0: performance.now(), endAt: null, done: false, cancelled: false, lastP: 0, withSound: withSound };
         rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onerror = function (e) { recFail('The video recorder stopped with an error' + (e && e.error && e.error.message ? ': ' + e.error.message : '') + '.'); };
         rec.onstop = function () {
-          if (R.cancelled) return; R.done = true;
+          if (R.cancelled || state.closed) return; R.done = true;
           var base = (rec.mimeType || mime || 'video/webm').split(';')[0], blob = new Blob(chunks, { type: base });
-          if (REC.onDone) { try { REC.onDone(blob, base, /mp4/.test(base) ? 'mp4' : 'webm'); } catch (e) { } }
+          if (!blob.size) { recFail('The recording came out empty. This browser may not support recording this way.'); return; }
+          if (REC.onDone) { try { REC.onDone(blob, base, /mp4/.test(base) ? 'mp4' : 'webm', R.withSound); } catch (e) { } }
           close();
         };
-        recBar.querySelector('#wsfly-rc').onclick = close;
-        rec.start(1000);
+        try { rec.start(1000); } catch (e) { try { rec.start(); } catch (e2) { recFail('The video recorder would not start (' + (e2 && e2.message || e2) + ').'); return; } }
       }
       function composeRec(now) {
         var R = state.rec, W = REC.w, H = REC.h, rx = R.rx, rt = (performance.now() - R.t0) / 1000;
@@ -606,6 +630,11 @@ function buildCar(meta,ab,envMap){
         intro.on = false; FS.t = 0; if (zoom < ZSTART) zoutT = 0; playing = true; q('skip').style.display = 'none'; q('pos').disabled = false; playLabel();
       }
       function tick(t) {
+        if (state.closed) return;
+        if (REC) { try { tick2(t); } catch (e) { recFail('The recording stopped (' + (e && e.message || e) + ').'); } return; }
+        tick2(t);
+      }
+      function tick2(t) {
         if (state.closed) return;
         if (last === null) last = t; var dt = Math.min(0.1, (t - last) / 1000); last = t;
         if (intro.on) {                               /* the picture follows the sound's clock, so they cannot drift apart */

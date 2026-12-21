@@ -297,7 +297,7 @@ details.tips li { margin-bottom: 4px; }
         <div class="row"><button class="btn sign" id="cSave" type="button">Save and connect</button></div>
         <p class="status" id="cMsg" role="status"></p>
       </details>
-      <p class="hint" id="studioVersion" style="margin-bottom:0;">Studio v60 (21 Dec 2026)</p>
+      <p class="hint" id="studioVersion" style="margin-bottom:0;">Studio v61 (21 Dec 2026)</p>
     </div>
 
     <h1>Add stops to a route</h1>
@@ -2521,7 +2521,7 @@ details.tips li { margin-bottom: 4px; }
     function say(t, bad) { msg.className = 'status' + (bad ? ' bad' : ''); msg.textContent = t || ''; }
     function ensureLib(cb) {
       if (window.WaysideFlyover) return cb();
-      var s = document.createElement('script'); s.src = 'flyover.js?v=60'; s.async = true;
+      var s = document.createElement('script'); s.src = 'flyover.js?v=61'; s.async = true;
       s.onload = cb; s.onerror = function () { busy = false; btn.disabled = false; say('flyover.js could not be loaded. It must be in the same folder as this page on GitHub.', true); };
       document.head.appendChild(s);
     }
@@ -2541,13 +2541,13 @@ details.tips li { margin-bottom: 4px; }
             w: parseInt(f[0], 10), h: parseInt(f[1], 10), seconds: secs, title: title,
             onProgress: function (t, tot) { say('Recording \u2026 ' + Math.round(t) + ' of about ' + Math.round(tot) + ' seconds. Keep this tab in front.'); },
             onError: function (e) { failed = true; say(e, true); },
-            onDone: function (blob, mime, ext) {
+            onDone: function (blob, mime, ext, withSound) {
               finished = true;
               if (lastUrl) URL.revokeObjectURL(lastUrl);
               lastUrl = URL.createObjectURL(blob); $('vidPlayer').src = lastUrl;
               var name = (slug(els.fileName.value || els.title.value) || 'route') + '-flyover.' + ext;
               $('vidDl').href = lastUrl; $('vidDl').setAttribute('download', name); $('vidDl').textContent = 'Download ' + name + ' (' + (blob.size / 1048576).toFixed(1) + ' MB)';
-              $('vidTypeNote').textContent = ext === 'mp4' ? '' : 'This browser made a .webm file. Instagram, Facebook and TikTok often want .mp4: use Chrome or Edge on a computer, or convert the file (for example in Clipchamp).';
+              $('vidTypeNote').textContent = (ext === 'mp4' ? '' : 'This browser made a .webm file. Instagram, Facebook and TikTok often want .mp4: use Chrome or Edge on a computer, or convert the file (for example in Clipchamp).') + (withSound === false ? ' This browser could not record the sound, so the video has no sound. Use Chrome or Edge on a computer for sound.' : '');
               $('vidCredit').value = CREDIT; out.classList.remove('hidden'); say('The video is ready.');
             }
           },
