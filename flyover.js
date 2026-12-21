@@ -480,6 +480,10 @@ function buildCar(meta,ab,envMap){
       function pitchFor(z) { var zt = Math.max(0, Math.min(1, (z - 15) / 6)); return VPITCH[vi] + 16 * zt * zt * (3 - 2 * zt); }
       var VIEWS = [0, 40, 90, 150], VPITCH = [62, 52, 48, 52], vi = 0, camOff = 0, camPitch = 62;
       var exag = 3, playing = false, d = 0, bear = null, last = null, zoom = REC ? 15 : 12, ZMIN = 10, ZMAX = 21.5, ZSTEPS = [10, 12, 14, 16, 18, 20, 21.5], carHead = null, lastDone = 0;
+      if (REC) {                                  /* a calm picture: choose the zoom so the map never slides faster than about a tenth of the video width per second, so place names can be read */
+        var pxs = .1 * Math.min(REC.w, REC.h), vg = Math.max(1, total / REC.seconds), zc = Math.log(78271.5 * Math.cos(L[0][1] * Math.PI / 180) * pxs / vg) / Math.LN2;
+        zoom = Math.max(11, Math.min(15, zc));
+      }
       function fixBar() { root.style.setProperty('--wsfly-bar', q('bar').offsetHeight + 'px'); }
       state.onResize = function () { fixBar(); fitRec(); }; window.addEventListener('resize', state.onResize); fixBar();
       /* the flight slows down gradually when you zoom in: your tempo at zoom 12 and further out, 1x at the closest zoom */
@@ -646,7 +650,7 @@ function buildCar(meta,ab,envMap){
           var ac = AU.clock(); intro.t = Math.max(intro.t, ac === null ? intro.t + dt : ac + intro.off);
           if (intro.t >= INTRO.END) endIntro();
         }
-        var vNow = speedAt(VP, STEP, d);
+        var vNow = REC ? total / t1 : speedAt(VP, STEP, d);        /* a video: the same speed all the way, no braking and speeding up in bends */
         if (playing) { tPlay += dt; d += dt * vNow * effSpd() * (REC ? .2 + .8 * ss(0, 9, tPlay) : 1); if (d >= total) { d = total; playing = false; playLabel(); AU.music(false); if (state.rec && !state.rec.endAt) state.rec.endAt = t; } }
         frame(dt, t); if (state.rec) composeRec(t); state.raf = requestAnimationFrame(tick);
       }
