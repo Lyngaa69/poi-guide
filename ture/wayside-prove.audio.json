@@ -1,0 +1,19 @@
+{
+  "voice": "gemini:gemini-3.8-flash-tts:Gacrux",
+  "stops": [
+    "3cf24e2c",
+    "d8f4cf9d",
+    "33798044"
+  ],
+  "spoken": [
+    "6736ca4d",
+    "b5637e58",
+    "b3e82c65"
+  ],
+  "engines": [
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux"
+  ],
+  "failed": []
+}
