@@ -628,7 +628,7 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     <p class="status" id="infoMsg" role="status"></p>
     <textarea id="infoBox" class="hidden" readonly rows="8" style="width:100%;font-size:13px;margin-top:6px;" aria-label="Information"></textarea>
 
-    <p class="hint" id="versionInfo" style="margin-top:22px;text-align:center;">Wayside v68 (21 Dec 2026)</p>
+    <p class="hint" id="versionInfo" style="margin-top:22px;text-align:center;">Wayside v69 (22 Dec 2026)</p>
     <p class="hint" id="carCredit" style="margin-top:6px;text-align:center;font-size:12px;">Flyover car model: &quot;2009 Mazda Miata MX-5 Roadster&quot; by <a href="https://sketchfab.com/Res1n" target="_blank" rel="noopener">Res1n</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: painted black, roof removed, simplified.</p>
 
   </div>
@@ -1803,7 +1803,7 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
     if (window.WaysideFlyover) { go(); return; }
     flyLoading = true; els.flyBtn.disabled = true;
     var s = document.createElement('script');
-    s.src = 'flyover.js?v=68'; s.async = true;
+    s.src = 'flyover.js?v=69'; s.async = true;
     s.onload = function () { flyLoading = false; els.flyBtn.disabled = false; go(); };
     s.onerror = function () { flyLoading = false; els.flyBtn.disabled = false; setStatus('The flyover could not be loaded. Check the connection and try again.'); };
     document.head.appendChild(s);
@@ -2696,6 +2696,7 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
   function btnEl(label, fn, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = label; b.addEventListener('click', fn); return b; }
   function rowEl(list) { var r = document.createElement('div'); r.className = 'row'; list.forEach(function (b) { r.appendChild(b); }); return r; }
   function renderReady() {
+    demoAudioProbe();
     var ios = platformOf() === 'ios', list = $('readyList'); list.innerHTML = '';
     $('readyBack').textContent = lx('\u2190 Tilbage', '\u2190 Back');
     $('readyTitle').textContent = lx('Klar-tjek', 'Get-ready check');
@@ -2780,8 +2781,8 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
       renderReady();
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
   }
-  function demoGpx() {                                // a short made-up road with one bend: 3 stops, no GPS needed
-    var dk = voiceIsDanish(), lat0 = 56.1629, lon0 = 10.2039, mLat = 111320, mLon = 111320 * Math.cos(lat0 * Math.PI / 180), pts = [], i, a;
+  function demoGpx(dk) {                                // a short made-up road with one bend: 3 stops, no GPS needed
+    var lat0 = 56.1629, lon0 = 10.2039, mLat = 111320, mLon = 111320 * Math.cos(lat0 * Math.PI / 180), pts = [], i, a;
     function P(x, y) { return [lat0 + y / mLat, lon0 + x / mLon]; }
     for (i = 0; i <= 10; i++) pts.push(P(0, i * 25));                                         // 250 m north
     for (a = 1; a <= 8; a++) pts.push(P(40 - 40 * Math.cos(a * Math.PI / 16), 250 + 40 * Math.sin(a * Math.PI / 16)));   // a right-hand bend
@@ -2800,11 +2801,17 @@ body.driving .voicehint { top: calc(env(safe-area-inset-top, 0px) + 112px); }
       stops.map(function (w) { return '<wpt lat="' + w[0][0].toFixed(6) + '" lon="' + w[0][1].toFixed(6) + '"><name>' + x(w[1]) + '</name><desc>' + x(w[2]) + '</desc><extensions><radius>60</radius></extensions></wpt>'; }).join('') +
       '<trk><trkseg>' + pts.map(function (q) { return '<trkpt lat="' + q[0].toFixed(6) + '" lon="' + q[1].toFixed(6) + '"/>'; }).join('') + '</trkseg></trk></gpx>';
   }
+  var DEMO_BASE = 'wayside-prove';                    // ture/wayside-prove.gpx has the Danish test stops; the audio program makes the Gacrux voice for them
+  function demoAudioProbe() {                         // asked in advance, so the tap itself needs no waiting
+    if (RS.demoAudio !== undefined || !window.fetch) return;
+    RS.demoAudio = false;
+    fetch('ture/' + DEMO_BASE + '.audio.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { RS.demoAudio = !!(m && Array.isArray(m.stops) && m.stops.length === 3); }, function () { });
+  }
   function startDemo() {                              // inside the tap, so the phone allows sound
-    var parsed;
-    try { parsed = parseGpx(demoGpx()); } catch (e) { setStatus('The test drive could not be made.', true); return; }
+    var parsed, rec = LANG === 'da' && RS.demoAudio === true;
+    try { parsed = parseGpx(demoGpx(rec || voiceIsDanish())); } catch (e) { setStatus('The test drive could not be made.', true); return; }
     save('readyDemo', '1');
-    loadRoute(parsed, lx('Prøvekørsel', 'Test drive'), { radius: 60, adaptive: false, demo: true });
+    loadRoute(parsed, lx('Prøvekørsel', 'Test drive'), { radius: 60, adaptive: false, demo: true, audioDir: rec ? DEMO_BASE : '' });
     current = null;
     startSim();
   }
