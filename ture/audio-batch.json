@@ -1,9 +1,10 @@
 {
  "v": 3,
  "key": "eb61401f",
- "ok": 1,
+ "ok": 5,
  "bad": 0,
  "since": "2026-12-22",
  "last": "",
- "tags": 6
+ "tags": 6,
+ "listen_model": "gemini-3.5-flash"
 }
