@@ -57,6 +57,13 @@
    "beskrivelse": "74 km. Start: Hvilsager. Stop: Als Odde.",
    "radius": 300,
    "adaptiv": true
+  },
+  {
+   "navn": "my-route-5fdvc5vm",
+   "fil": "my-route-5fdvc5vm.gpx",
+   "beskrivelse": "",
+   "radius": 300,
+   "adaptiv": true
   }
  ]
 }
