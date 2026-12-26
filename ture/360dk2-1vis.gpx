@@ -64,6 +64,28 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <wpt lat="55.396280" lon="10.131180"><name>Terrariet Vissenbjerg</name><desc>Ca. 1 km mod syd herfra ligger Terrariet i Vissenbjerg, som kan bryste sig af en af Skandinaviens største samlinger af krybdyr og padder. Der er blandt andet nogle af de giftigste, de mest truede og de største arter.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
 <wpt lat="55.477830" lon="10.134070"><name>Bogense</name><desc>Ca. 10 km mod nord herfra ligger Bogense. Byen er ifølge mange en af Danmarks flotteste købstæder. Den gamle havn, de fine gamle huse, marinaen og den velbevarede plads med hyggelige spisesteder og butikker trækker mange besøgende. Overraskende nok har også Manneken Pis fundet vej hertil. Statuen er en kopi af originalen i Bruxelles, og konsul Willum Fønss skænkede den til byen som tak for sin opvækst her, trods en svær start på livet som forældreløs.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
 <wpt lat="55.442840" lon="10.183140"><name>Morud</name><desc>Ca. 1 km mod nordøst herfra ligger Morud, Nordfyns fjerdestørste by. Den ligger i et kuperet og skovrigt terræn med gamle bindingsværkshuse, helt anderledes end den flade slette ellers på Nordfyn. Fra 1911 til 1966 havde byen station på Nordvestfyenske Jernbaner, og den karakteristiske stationsbygning står stadig, i privat eje.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
@@ -73,7 +95,7 @@
 <wpt lat="55.466260" lon="10.239160"><name>Glavendrupstenen</name><desc>Ca. 6 km mod nordøst herfra ligger Glavendruplunden med Glavendrupstenen. Runestenen er fra første halvdel af 900-tallet og har Danmarks længste runeindskrift, 210 tegn. Ragnhild rejste den til minde om sin mand, stormanden Alle. Stenen står i den vestlige ende af en 50 meter lang skibssætning af 28 sten.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
 <wpt lat="55.368120" lon="10.186940"><name>Dyred Banke</name><desc>Dyred Banke. Her ligger et af Fyns højeste punkter, 123 meter over havet. I de senere år er bakken blevet plejet målrettet, så de gamle overdrev og græsarealer er kommet tilbage. Det giver en flot udsigt over det fynske landskab.</desc><extensions><radius xmlns="https://wayside.app/ns/1">400</radius></extensions></wpt>
 <wpt lat="55.370970" lon="10.210360"><name>Hesbjerg Slot</name><desc>Hesbjerg Slot. Det er en forladt herregård, der blev bygget i slutningen af 1800-tallet. Slottet står stille og roligt og forfalder langsomt, og det er fascinerende at se, hvad tid og vejr kan gøre selv ved imponerende bygninger. Det er ubeboet og ikke åbent for offentligheden, så du må nøjes med at se det udefra.</desc><extensions><radius xmlns="https://wayside.app/ns/1">450</radius></extensions></wpt>
-<wpt lat="55.353990" lon="10.227830"><name>Tommerup-masten</name><desc>Ca. 4 km mod syd herfra ligger sendemasten ved Tommerup. Den er 321 meter høj og regnes for Danmarks højeste byggeværk, når man ser bort fra Grønland.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
+<wpt lat="55.353990" lon="10.227830"><name>Tommerup-masten</name><desc>Ca. 4 km mod syd herfra ligger sendemasten ved Tommerup. Den er 321 meter høj og regnes for Danmarks højeste byggeværk.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
 <wpt lat="55.343550" lon="10.168010"><name>Lilleskov Teglværk</name><desc>Lilleskov Teglværk. De gulmalede træbygninger og lader, du kan se fra vejen her, blev bygget i 1931. Teglværket har et museum, og når det med mellemrum er åbent for offentligheden, kan du booke en rundvisning.</desc><extensions><radius xmlns="https://wayside.app/ns/1">250</radius></extensions></wpt>
 <wpt lat="55.339160" lon="10.117750"><name>Frøbjerg Bavnehøj</name><desc>Frøbjerg Bavnehøj. Med omkring 130 meter over havet er det Fyns højeste punkt. Højen er en del af et dødislandskab, hvor bakkerne har flade toppe, meget stejle sider og skarpe slugter efter smeltevandet. Der er en flot udsigt fra toppen. Stedet har navn efter frugtbarhedsguden Frej, også kaldet Frø, som man i oldtiden holdt offerfester for her.</desc><extensions><radius xmlns="https://wayside.app/ns/1">350</radius></extensions></wpt>
 <wpt lat="55.312780" lon="10.116950"><name>Danmarks Fugle Zoo</name><desc>Ca. 2 km mod nordøst herfra ligger Danmarks Fugle Zoo. Over 150 fuglearter har fundet et hjem i Danmarks Fugle Zoo, som ligger smukt midt mellem gamle træer, buske og blomster.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
