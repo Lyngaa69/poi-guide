@@ -1,10 +1,10 @@
 {
  "v": 3,
  "key": "eb61401f",
- "ok": 11,
- "bad": 4,
+ "ok": 12,
+ "bad": 5,
  "since": "2026-12-22",
- "last": "SplitError: 2 pauses fit where stop 4 begins (77.8 s)",
+ "last": "SplitError: 2 pauses fit where stop 2 begins (18.9 s)",
  "tags": 6,
  "listen_model": "gemini-3.5-flash"
 }
