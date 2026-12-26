@@ -71,6 +71,13 @@
    "beskrivelse": "144 km. Start and stop: Vindinge.",
    "radius": 300,
    "adaptiv": true
+  },
+  {
+   "navn": "360DK2 3SVB med Ekstra POI",
+   "fil": "360dk2-3svb-med-ekstra-poi-r9jt34uv.gpx",
+   "beskrivelse": "154 km. Start: Kirkeby. Stop: Assens Kommune.",
+   "radius": 300,
+   "adaptiv": true
   }
  ]
 }
