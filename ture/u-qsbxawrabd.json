@@ -64,6 +64,13 @@
    "beskrivelse": "161 km. Start and stop: Vissenbjerg.",
    "radius": 300,
    "adaptiv": true
+  },
+  {
+   "navn": "360DK2 2NYS med Ekstra POI",
+   "fil": "360dk2-2nys-med-ekstra-poi-mpu4t58z.gpx",
+   "beskrivelse": "144 km. Start and stop: Vindinge.",
+   "radius": 300,
+   "adaptiv": true
   }
  ]
 }
