@@ -1,7 +1,7 @@
 {
  "v": 3,
  "key": "eb61401f",
- "ok": 18,
+ "ok": 19,
  "bad": 10,
  "since": "2026-12-22",
  "last": "SplitError: the times from the listening step do not fit the recording: 0.0, 19.1, 35.1, 54.4, 124.5, 153.0",
