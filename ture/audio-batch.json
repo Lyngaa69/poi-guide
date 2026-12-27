@@ -2,9 +2,9 @@
  "v": 3,
  "key": "eb61401f",
  "ok": 20,
- "bad": 12,
+ "bad": 13,
  "since": "2026-12-22",
- "last": "SplitError: the pause near 137.0 s, where stop 6 begins, looks like the one after the name of the stop",
+ "last": "SplitError: there is no pause where stop 6 begins (110.1 s)",
  "tags": 6,
  "listen_model": "gemini-3.5-flash"
 }
