@@ -78,6 +78,13 @@
    "beskrivelse": "154 km. Start: Kirkeby. Stop: Assens Kommune.",
    "radius": 300,
    "adaptiv": true
+  },
+  {
+   "navn": "360DK2-4LLT med Ekstra POI",
+   "fil": "360dk2-4llt-med-ekstra-poi.gpx",
+   "beskrivelse": "130 km. Start: Svendborg. Stop: Viehusene.",
+   "radius": 300,
+   "adaptiv": true
   }
  ]
 }
