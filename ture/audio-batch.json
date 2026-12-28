@@ -2,9 +2,9 @@
  "v": 3,
  "key": "eb61401f",
  "ok": 24,
- "bad": 17,
+ "bad": 18,
  "since": "2026-12-22",
- "last": "SplitError: 2 pauses fit where stop 3 begins (25.5 s)",
+ "last": "SplitError: the times from the listening step do not fit the recording: 0.0, 33.1, 56.8, 239.5, 302.1",
  "tags": 6,
  "listen_model": "gemini-3.5-flash"
 }
