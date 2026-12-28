@@ -99,6 +99,13 @@
    "beskrivelse": "176 km. Start: Børkop. Stop: Juelsminde.",
    "radius": 300,
    "adaptiv": true
+  },
+  {
+   "navn": "360DK2 8AOS med Ekstra POI",
+   "fil": "360dk2-8aos-med-ekstra-poi-6b67cpf3.gpx",
+   "beskrivelse": "191 km. Start: Aarhus. Stop: Odder.",
+   "radius": 300,
+   "adaptiv": true
   }
  ]
 }
