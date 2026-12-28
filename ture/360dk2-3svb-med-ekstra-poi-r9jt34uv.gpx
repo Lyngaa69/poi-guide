@@ -46,21 +46,43 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <wpt lat="55.072500" lon="10.534200"><name>Hvidkilde Gods</name><desc>Herregården blev bygget omkring 1550 på en lille holm ud til Hvidkilde Sø. Mellem den hvidkalkede gård og søen snor Fåborgvej sig forbi bygningerne, og selv om stykket er kort og ret trafikeret, er det en af Fyns veje, som skal opleves. Så ræk gerne en hånd ud ad vinduet og vink til godsejeren.</desc><extensions><radius xmlns="https://wayside.app/ns/1">400</radius></extensions></wpt>
 <wpt lat="55.041440" lon="10.564660"><name>Svendborg</name><desc>Ca. 3 km mod nordøst herfra ligger Svendborg. Byen er en af Danmarks hyggeligste handelsbyer, Øhavets hovedstad og Fyns næststørste by. Der er butikker, restauranter, caféer, velbevarede bygninger og museer for alle. Især Naturama, et naturhistorisk museum, er et besøg værd, hvis du har børnene med på tur.</desc><extensions><radius xmlns="https://wayside.app/ns/1">400</radius></extensions></wpt>
-<wpt lat="55.071500" lon="10.446400"><name>Vester Skerninge Kro</name><desc>Bindingsværkskroen, kirken og præstegården danner et billede af ægte sydfynsk landsbyidyl. Kroen har siden 1772 været samlingssted for byens folk og for dem, der kom forbi på hovedvejen.</desc><extensions><radius xmlns="https://wayside.app/ns/1">500</radius></extensions></wpt>
+<wpt lat="55.074111" lon="10.459901"><name>Vester Skerninge Kro</name><desc>Bindingsværkskroen, kirken og præstegården danner et billede af ægte sydfynsk landsbyidyl. Kroen har siden 1772 været samlingssted for byens folk og for dem, der kom forbi på hovedvejen.</desc><extensions><radius xmlns="https://wayside.app/ns/1">150</radius></extensions></wpt>
+<wpt lat="55.102829" lon="10.476486"><name>Skjoldemose Gods og Gorilla Park</name><desc>Skjoldemose. Hovedbygningen blev oprindeligt opført i 1662, men fik gennemgribende ombygninger i 1868 og 1916, hvor blandt andet de svungne gavle kom til. Længere inde i skoven ligger Gorilla Park, hvor børn og barnlige sjæle kan udfordre sig selv højt oppe i træerne.</desc><extensions><radius xmlns="https://wayside.app/ns/1">400</radius></extensions></wpt>
 <wpt lat="55.130380" lon="10.474660"><name>Egeskov Veteranmuseum</name><desc>Ca. 5 km mod nord herfra ligger Egeskov Slot og Veteranmuseum. Ud over slottet er der et museum med gamle biler og motorcykler. Det er stedet for en roadster-ejer, som vil se, hvordan det var at køre bil, før servostyring og airbags kom til.</desc><extensions><radius xmlns="https://wayside.app/ns/1">500</radius></extensions></wpt>
-<wpt lat="55.101200" lon="10.461200"><name>Skjoldemose Gods og Gorilla Park</name><desc>Skjoldemose. Hovedbygningen blev oprindeligt opført i 1662, men fik gennemgribende ombygninger i 1868 og 1916, hvor blandt andet de svungne gavle kom til. Længere inde i skoven ligger Gorilla Park, hvor børn og barnlige sjæle kan udfordre sig selv højt oppe i træerne.</desc><extensions><radius xmlns="https://wayside.app/ns/1">400</radius></extensions></wpt>
 <wpt lat="55.060700" lon="10.384000"><name>Fjellebroen Havn</name><desc>Fiskeri- og lystbådehavnen er et godt sted at strække benene og spise en lille is, når kiosken har åbent.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
-<wpt lat="55.061700" lon="10.368000"><name>Nakkebølle Sanatorium</name><desc>Her på Sanatorievej ligger det store gamle sanatorium. Stedet har været kulisse i filmen Solkongen fra 2005, så hvis facaden ser ud, som om der lige skal begynde en kostumedrama, er du ikke alene.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
-<wpt lat="55.080500" lon="10.344500"><name>Konnerup Chokolade</name><desc>Konnerup Chokolade i Vester Åby. Lidt fremme på Svendborgvej ligger Konnerups Chokolade. Et godt sted at give både chauffør og kabine en dosis sukker, inden der skal køres videre gennem bakkerne.</desc><extensions><radius xmlns="https://wayside.app/ns/1">100</radius></extensions></wpt>
+<wpt lat="55.060846" lon="10.368367"><name>Nakkebølle Sanatorium</name><desc>Her på Sanatorievej ligger det store gamle sanatorium. Stedet har været kulisse i filmen Solkongen fra 2005, så hvis facaden ser ud, som om der lige skal begynde en kostumedrama, er du ikke alene.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
 <wpt lat="55.081585" lon="10.352554"><name>Nakkebølle Gods</name><desc>Det hører til gruppen af fornemme sydfynske renæssancegårde. Gården blev delvist ombygget i barokstil i begyndelsen af 1700-tallet, mens hovedbygningens sydvendte facade næsten ser ud som dengang, den blev bygget i midten af 1500-tallet. Der er ingen offentlig adgang til godset.</desc><extensions><radius xmlns="https://wayside.app/ns/1">400</radius></extensions></wpt>
 <wpt lat="55.153550" lon="10.351010"><name>Brahetrolleborg Slot</name><desc>Stedet var oprindelig et middelalderligt cistercienserkloster, Holme Kloster, oprettet i 1172, og klosterkirken står den dag i dag. Der er ikke offentlig adgang til slottet, men rhododendron-parken er åben for besøgende.</desc><extensions><radius xmlns="https://wayside.app/ns/1">350</radius></extensions></wpt>
 <wpt lat="55.103249" lon="10.310242"><name>Holstenshus</name><desc>Det er en af Danmarks yngste herregårdsbygninger, opført i 1908, og den ligger smukt ved foden af De Fynske Alper.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
-<wpt lat="55.126000" lon="10.250500"><name>Svanninge Bakker, De Fynske Alper</name><desc>Svanninge Bakker, også kaldet De Fynske Alper. Hvis du har fulgt trofast med i Tinka-julekalenderne, kender du måske stedet. Her er landskabet meget kuperet, og fra toppen er der udsigt over store dele af Det Sydfynske Øhav. Bakkerne blev skabt, da de store ismasser trak sig tilbage efter sidste istid, og gigantiske isblokke efterlod dybe fordybninger i landskabet. Du kan se gamle egetræer, overdrev, rørskov, mose og små vandløb.</desc><extensions><radius xmlns="https://wayside.app/ns/1">500</radius></extensions></wpt>
+<wpt lat="55.123840" lon="10.255652"><name>Svanninge Bakker, De Fynske Alper</name><desc>Svanninge Bakker, også kaldet De Fynske Alper. Hvis du har fulgt trofast med i Tinka-julekalenderne, kender du måske stedet. Her er landskabet meget kuperet, og fra toppen er der udsigt over store dele af Det Sydfynske Øhav. Bakkerne blev skabt, da de store ismasser trak sig tilbage efter sidste istid, og gigantiske isblokke efterlod dybe fordybninger i landskabet. Du kan se gamle egetræer, overdrev, rørskov, mose og små vandløb.</desc><extensions><radius xmlns="https://wayside.app/ns/1">1000</radius></extensions></wpt>
 <wpt lat="55.099021" lon="10.265043"><name>Kaleko Mølle</name><desc>Ca. 1 km mod nordøst herfra ligger Kaleko Mølle. I det bakkede sydfynske landskab ligger denne charmerende vandmølle, som har rødder tilbage til 1600-tallet. I dag fungerer møllen som museum.</desc><extensions><radius xmlns="https://wayside.app/ns/1">1000</radius></extensions></wpt>
 <wpt lat="55.094365" lon="10.250474"><name>Syd Fyenske Veteranjernbane</name><desc>Banen mellem Faaborg og Korinth er en del af Ringe-Faaborg-banen, der kørte fra 1882 til 1962. Med jævne mellemrum kan du opleve togturen igen, i gamle person- og rejsegodsvogne af teak eller i et af de mere moderne tog med en stor personvogn af stål.</desc><extensions><radius xmlns="https://wayside.app/ns/1">50</radius></extensions></wpt>
-<wpt lat="55.094482" lon="10.247703"><name>Faaborg Museum og Fynboerne</name><desc>Faaborg Museum. Her kan du se malerierne fra Fynboerne, de kunstnere der hentede deres motiver i det landskab, du lige har kørt igennem. Det forklarer ret godt, hvorfor bakkerne ser ud, som de gør, i så mange fynske malerier.</desc><extensions><radius xmlns="https://wayside.app/ns/1">75</radius></extensions></wpt>
+<wpt lat="55.094462" lon="10.247348"><name>Faaborg Museum og Fynboerne</name><desc>Faaborg Museum. Her kan du se malerierne fra Fynboerne, de kunstnere der hentede deres motiver i det landskab, du lige har kørt igennem. Det forklarer ret godt, hvorfor bakkerne ser ud, som de gør, i så mange fynske malerier.</desc><extensions><radius xmlns="https://wayside.app/ns/1">50</radius></extensions></wpt>
 <wpt lat="55.096700" lon="10.245400"><name>Faaborg</name><desc>Byen hører til blandt Danmarks ældste og smukkeste købstæder. De smalle brostensbelagte gader med stokroser langs husene, de gamle købmandsgårde og Klokketårnet tager dig tilbage i tiden. Da Sankt Nikolaj Kirke, bygget omkring år 1250, blev revet ned efter Reformationen i 1536, lod man klokketårnet stå, og i dag er det byens ubestridte vartegn. Arresten er et museum, hvor du kan opleve livet i et dansk arresthus uden at have lavet noget dumt først.</desc><extensions><radius xmlns="https://wayside.app/ns/1">75</radius></extensions></wpt>
 <wpt lat="55.111000" lon="10.223660"><name>Horne Kirke</name><desc>Ca. 3 km mod vest herfra ligger Horne Kirke. Den er Fyns eneste rundkirke og muligvis også den eneste kirke med en hovedrolle i en moderne dansk spillefilm. Succesfilmen Adams Æbler blev indspillet her i 2004. Kirken blev opført omkring år 1100, og interiøret er pyntet med en altertavle af den berømte danske maler Eckersberg, efter sigende et af hans fineste værker.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
 <wpt lat="55.170827" lon="10.240793"><name>Østrupgaard</name><desc>Hovedbygningen er Fyns ældste beboede hus. Gården ligger på et voldsted og er omgivet af voldgrave mod nord, syd og vest, og den ældste bygning stammer formentlig fra begyndelsen af 1500-tallet.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
