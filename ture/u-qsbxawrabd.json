@@ -85,6 +85,20 @@
    "beskrivelse": "130 km. Start: Svendborg. Stop: Viehusene.",
    "radius": 300,
    "adaptiv": true
+  },
+  {
+   "navn": "360DK2 6KCH med Ekstra POI",
+   "fil": "360dk2-6kch-med-ekstra-poi-52jv9f2k.gpx",
+   "beskrivelse": "182 km. Start: Torp. Stop: Haderslev.",
+   "radius": 300,
+   "adaptiv": true
+  },
+  {
+   "navn": "360DK2 7VEJ med Ekstra POI",
+   "fil": "360dk2-7vej-med-ekstra-poi-r5rusd6d.gpx",
+   "beskrivelse": "176 km. Start: Børkop. Stop: Juelsminde.",
+   "radius": 300,
+   "adaptiv": true
   }
  ]
 }
