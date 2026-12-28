@@ -86,13 +86,35 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <wpt lat="55.396280" lon="10.131180"><name>Terrariet Vissenbjerg</name><desc>Ca. 1 km mod syd herfra ligger Terrariet i Vissenbjerg, som kan bryste sig af en af Skandinaviens største samlinger af krybdyr og padder. Der er blandt andet nogle af de giftigste, de mest truede og de største arter.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
 <wpt lat="55.477830" lon="10.134070"><name>Bogense</name><desc>Ca. 10 km mod nord herfra ligger Bogense. Byen er ifølge mange en af Danmarks flotteste købstæder. Den gamle havn, de fine gamle huse, marinaen og den velbevarede plads med hyggelige spisesteder og butikker trækker mange besøgende. Overraskende nok har også Manneken Pis fundet vej hertil. Statuen er en kopi af originalen i Bruxelles, og konsul Willum Fønss skænkede den til byen som tak for sin opvækst her, trods en svær start på livet som forældreløs.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
 <wpt lat="55.442840" lon="10.183140"><name>Morud</name><desc>Ca. 1 km mod nordøst herfra ligger Morud, Nordfyns fjerdestørste by. Den ligger i et kuperet og skovrigt terræn med gamle bindingsværkshuse, helt anderledes end den flade slette ellers på Nordfyn. Fra 1911 til 1966 havde byen station på Nordvestfyenske Jernbaner, og den karakteristiske stationsbygning står stadig, i privat eje.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
 <wpt lat="55.427500" lon="10.187000"><name>Langesø Skovkapel</name><desc>Langesø Skovkapel. Den lille teglstenskirke i nygotisk stil blev bygget i 1870 som kapel til godset og blev også kirke for naboerne. Den ligger ved søens vestlige ende, og koret vender usædvanligt mod vest. I dag er den en af Danmarks mest populære bryllupskirker.</desc><extensions><radius xmlns="https://wayside.app/ns/1">250</radius></extensions></wpt>
 <wpt lat="55.428030" lon="10.195310"><name>Langesø Slot</name><desc>Langesø Slot. Her ved Langesø, som slottet har givet navn til, ligger et af Fyns smukkeste slotte. Det blev bygget mellem 1774 og 1778. Skovene rundt om har et net af stier for gående, ryttere og mountainbikere, og du kan opsøge Røde Mølle, en gammel vandmølle fra 1800-tallet. Har du lyst til en is eller noget at drikke, er der en lille kiosk ved indgangen til parken.</desc><extensions><radius xmlns="https://wayside.app/ns/1">450</radius></extensions></wpt>
-<wpt lat="55.466260" lon="10.239160"><name>Dallund Slot</name><desc>Ca. 3 km mod nordøst herfra ligger Dallund Slot. Det er en hovedgård, som første gang nævnes i 1400. Hovedbygningen er fra 1540 og er siden bygget til flere gange.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
-<wpt lat="55.466260" lon="10.239160"><name>Glavendrupstenen</name><desc>Ca. 6 km mod nordøst herfra ligger Glavendruplunden med Glavendrupstenen. Runestenen er fra første halvdel af 900-tallet og har Danmarks længste runeindskrift, 210 tegn. Ragnhild rejste den til minde om sin mand, stormanden Alle. Stenen står i den vestlige ende af en 50 meter lang skibssætning af 28 sten.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
+<wpt lat="55.466617" lon="10.236944"><name>Dallund Slot</name><desc>Ca. 3 km mod nordøst herfra ligger Dallund Slot. Det er en hovedgård, som første gang nævnes i 1400. Hovedbygningen er fra 1540 og er siden bygget til flere gange.</desc><extensions><radius xmlns="https://wayside.app/ns/1">100</radius></extensions></wpt>
+<wpt lat="55.464596" lon="10.238554"><name>Glavendrupstenen</name><desc>Ca. 6 km mod nordøst herfra ligger Glavendruplunden med Glavendrupstenen. Runestenen er fra første halvdel af 900-tallet og har Danmarks længste runeindskrift, 210 tegn. Ragnhild rejste den til minde om sin mand, stormanden Alle. Stenen står i den vestlige ende af en 50 meter lang skibssætning af 28 sten.</desc><extensions><radius xmlns="https://wayside.app/ns/1">100</radius></extensions></wpt>
 <wpt lat="55.368120" lon="10.186940"><name>Dyred Banke</name><desc>Dyred Banke. Her ligger et af Fyns højeste punkter, 123 meter over havet. I de senere år er bakken blevet plejet målrettet, så de gamle overdrev og græsarealer er kommet tilbage. Det giver en flot udsigt over det fynske landskab.</desc><extensions><radius xmlns="https://wayside.app/ns/1">400</radius></extensions></wpt>
 <wpt lat="55.370970" lon="10.210360"><name>Hesbjerg Slot</name><desc>Hesbjerg Slot. Det er en forladt herregård, der blev bygget i slutningen af 1800-tallet. Slottet står stille og roligt og forfalder langsomt, og det er fascinerende at se, hvad tid og vejr kan gøre selv ved imponerende bygninger. Det er ubeboet og ikke åbent for offentligheden, så du må nøjes med at se det udefra.</desc><extensions><radius xmlns="https://wayside.app/ns/1">450</radius></extensions></wpt>
 <wpt lat="55.353990" lon="10.227830"><name>Tommerup-masten</name><desc>Ca. 4 km mod syd herfra ligger sendemasten ved Tommerup. Den er 321 meter høj og regnes for Danmarks højeste byggeværk.</desc><extensions><radius xmlns="https://wayside.app/ns/1">300</radius></extensions></wpt>
