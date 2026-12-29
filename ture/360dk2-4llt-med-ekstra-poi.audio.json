@@ -46,11 +46,11 @@
     "e31f9efd",
     "c2164d58",
     "98a8c690",
-    "",
-    "",
-    "",
-    "",
-    ""
+    "b96ea605",
+    "583b4464",
+    "36870f08",
+    "39acf058",
+    "2b1b42b4"
   ],
   "engines": [
     "gemini:gemini-3.8-flash-tts:Gacrux",
@@ -72,11 +72,11 @@
     "gemini:gemini-3.8-flash-tts:Gacrux",
     "gemini:gemini-3.8-flash-tts:Gacrux",
     "gemini:gemini-3.8-flash-tts:Gacrux",
-    "",
-    "",
-    "",
-    "",
-    ""
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux"
   ],
   "failed": []
 }
