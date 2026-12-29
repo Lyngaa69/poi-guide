@@ -291,16 +291,18 @@ def plan_route(gpx, provider='gemini'):
     failed = set(man.get('failed', []))
     listed = man.get('engines') if isinstance(man.get('engines'), list) else None
     engines_old = []
-    for i in range(1, len(stops) + 1):
+    for i in range(1, max(len(stops), len(old)) + 1):          # also the old places beyond the new end (a stop was deleted)
         mp3 = TURE / ('%s-%0*d.mp3' % (base, width, i))
         e = listed[i - 1] if listed is not None and i <= len(listed) else None
         if e is None:
             e = guess_engine(mp3, man.get('voice', '')) if mp3.exists() else ''
         engines_old.append(e)
     todo = []
+    kept = set()                                   # places whose audio stays where it is
     for i, h in enumerate(hashes, 1):
         mp3 = TURE / ('%s-%0*d.mp3' % (base, width, i))
         if i <= len(old) and old[i - 1] == h and str(engines_old[i - 1]).startswith('manual:') and mp3.exists() and i not in failed:
+            kept.add(i)
             continue                               # audio you made yourself, for the same text: left alone
         same_text = i <= len(old) and old[i - 1] == h
         if same_text:
@@ -311,17 +313,51 @@ def plan_route(gpx, provider='gemini'):
         if same_text and i in failed:
             continue                               # known failure: not tried again until the text or the voice settings change
         if same_text and mp3.exists() and engines_old[i - 1] == vid:
+            kept.add(i)
             continue
         todo.append(i)
+    # A stop that has moved (or been added in front of others) keeps its audio: the file is found again by its text and moved along with it.
+    moves = {}
+    if old_spoken is not None:
+        used = set(j for j in kept)
+        for i in list(todo):
+            for j in range(1, len(old) + 1):
+                if j in used or j == i or j in failed or old[j - 1] != hashes[i - 1]:
+                    continue
+                if not (TURE / ('%s-%0*d.mp3' % (base, width, j))).exists():
+                    continue
+                eng = str(engines_old[j - 1]) if j <= len(engines_old) else ''
+                if eng.startswith('manual:'):
+                    pass
+                elif not (eng == vid and j <= len(old_spoken) and old_spoken[j - 1] == spoken_hashes[i - 1]):
+                    continue
+                moves[i] = j; used.add(j)
+                break
+        todo = [i for i in todo if i not in moves]
     pat = re.compile('^' + re.escape(base) + r'-(\d+)\.mp3$')
     orphans = [p for p in TURE.iterdir() if (m := pat.match(p.name)) and int(m.group(1)) > len(stops)]
     sp = man.get('spoken')
     spoken_ok = isinstance(sp, list) and len(sp) == len(spoken_hashes) and all(
         sp[k] == spoken_hashes[k] or str(engines_old[k]).startswith('manual:') for k in range(len(sp)))
-    manifest_ok = (not todo and man.get('voice') == vid and man.get('stops') == hashes and spoken_ok
+    manifest_ok = (not todo and not moves and man.get('voice') == vid and man.get('stops') == hashes and spoken_ok
                    and listed is not None and len(listed) == len(stops))
     return dict(base=base, stops=stops, raws=raws, hashes=hashes, spoken_hashes=spoken_hashes, width=width, voice_id=vid,
-                todo=todo, orphans=orphans, manifest_ok=manifest_ok, failed=failed, old_hashes=old, engines_old=engines_old)
+                todo=todo, orphans=orphans, manifest_ok=manifest_ok, failed=failed, old_hashes=old, engines_old=engines_old, moves=moves)
+
+def apply_moves(p):
+    """Move audio files along with their texts. All the files are read first, so that two stops can swap places."""
+    moves = p.get('moves') or {}
+    if not moves:
+        return
+    data = {j: (TURE / ('%s-%0*d.mp3' % (p['base'], p['width'], j))).read_bytes() for j in set(moves.values())}
+    eng = {i: p['engines_old'][j - 1] for i, j in moves.items()}
+    for i, j in sorted(moves.items()):
+        (TURE / ('%s-%0*d.mp3' % (p['base'], p['width'], i))).write_bytes(data[j])
+        print('moved %s-%0*d.mp3 -> %s-%0*d.mp3 (the text has moved; no new audio needed)' % (p['base'], p['width'], j, p['base'], p['width'], i))
+    for i, j in moves.items():
+        p['engines_old'][i - 1] = eng[i]
+        p['failed'] = set(p['failed']) - {i}
+    p['moves'] = {}
 
 def drop_if_stale(p, i):
     """A stop that could not be made now: keep an older file only if its text is still the same."""
@@ -345,7 +381,7 @@ def all_plans(provider='gemini'):
     return [plan_route(g, provider) for g in sorted(TURE.glob('*.gpx')) if read_stops(g)]
 
 def needed(plans):
-    return any(p['todo'] or p['orphans'] or not p['manifest_ok'] for p in plans)
+    return any(p['todo'] or p['orphans'] or p.get('moves') or not p['manifest_ok'] for p in plans)
 
 # ---------- making audio ----------
 # ---------- ffmpeg ----------
@@ -930,6 +966,7 @@ def generate_gemini(plans):
     for p in plans:
         if p.get('external'):
             continue
+        apply_moves(p)
         for path in p['orphans']:
             path.unlink(); print('removed', path.name)
         failed = set(p['failed']) - set(p['todo'])
@@ -1194,8 +1231,8 @@ def main():
             if p.get('external'):
                 print('%s: %d stops, audio made outside GitHub (%s), left alone' % (p['base'], len(p['stops']), p['external']))
                 continue
-            print('%s: %d stops, %d need audio, %d old files to remove%s' % (
-                p['base'], len(p['stops']), len(p['todo']), len(p['orphans']),
+            print('%s: %d stops, %d need audio, %d keep their audio but have moved, %d old files to remove%s' % (
+                p['base'], len(p['stops']), len(p['todo']), len(p.get('moves') or {}), len(p['orphans']),
                 '' if p['manifest_ok'] else ', fingerprint file to update'))
         if provider == 'gemini':
             st0 = load_batch_state(s); allow0 = batch_allowed(s, st0)
