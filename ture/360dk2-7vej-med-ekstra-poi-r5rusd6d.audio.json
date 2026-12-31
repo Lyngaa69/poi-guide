@@ -26,10 +26,10 @@
     "de035f51"
   ],
   "spoken": [
-    "",
-    "",
-    "",
-    "",
+    "5628a9fc",
+    "88e2333d",
+    "2187bade",
+    "e9d2c6a2",
     "",
     "",
     "",
@@ -51,10 +51,10 @@
     ""
   ],
   "engines": [
-    "",
-    "",
-    "",
-    "",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
     "",
     "",
     "",

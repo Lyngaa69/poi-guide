@@ -42,9 +42,9 @@
     "7fea25d0",
     "7f08a98b",
     "bf5a330a",
-    "",
-    "",
-    ""
+    "dcb4f2ce",
+    "d0f837b7",
+    "b3c46233"
   ],
   "engines": [
     "gemini:gemini-3.8-flash-tts:Gacrux",
@@ -65,9 +65,9 @@
     "gemini:gemini-3.8-flash-tts:Gacrux",
     "gemini:gemini-3.8-flash-tts:Gacrux",
     "gemini:gemini-3.8-flash-tts:Gacrux",
-    "",
-    "",
-    ""
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux",
+    "gemini:gemini-3.8-flash-tts:Gacrux"
   ],
   "failed": []
 }
