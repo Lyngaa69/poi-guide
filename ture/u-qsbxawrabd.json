@@ -106,6 +106,13 @@
    "beskrivelse": "191 km. Start: Aarhus. Stop: Odder.",
    "radius": 300,
    "adaptiv": true
+  },
+  {
+   "navn": "360DK2 9SOS med Ekstra POI",
+   "fil": "360dk2-9sos-med-ekstra-poi-55kvqfyj.gpx",
+   "beskrivelse": "175 km. Start and stop: Fuldbro Mølle.",
+   "radius": 300,
+   "adaptiv": true
   }
  ]
 }
